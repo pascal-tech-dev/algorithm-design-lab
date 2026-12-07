@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0002: Breadth-First Search &amp; Unweighted Shortest Paths</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0002 · Graphs Unit</p>
+    <h1>Breadth-First Search &amp; Unweighted Shortest Paths</h1>
+    <p class="subtitle">
+      Exploring a graph layer by layer with a FIFO queue, proving shortest-path optimality, and reconstructing paths
+      in <code>O(|V| + |E|)</code> time.
+    </p>
+    <nav class="doc-nav">
+      <a href="./0001-graph-fundamentals-and-representation.html">&larr; Lesson 0001</a>
+      <a href="../reference/bfs.html">Reference: BFS</a>
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+      <a href="./0003-components-and-bipartite.html">Lesson 0003 &rarr;</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Build <code>bfs</code>, <code>reconstruct_path</code>, and <code>shortest_path</code> in <code>src/graphs/bfs.py</code>
+        on top of your <code>Graph</code> class, and know exactly why a FIFO queue guarantees minimum-hop paths in
+        linear time <code>O(|V| + |E|)</code>.
+      </p>
+    </div>
+
+    <h2>1. Exploring in Layers</h2>
+    <p>
+      Start from a source vertex <code>s</code>. Instead of diving deep down one corridor, <strong>Breadth-First Search (BFS)</strong>
+      expands outward in concentric rings called <a href="../reference/glossary.html#bfs-layers">layers</a>:<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[1]</a>
+    </p>
+    <ul>
+      <li><code>L<sub>0</sub> = {s}</code> &mdash; distance 0 from <code>s</code>.</li>
+      <li><code>L<sub>1</sub></code> = all neighbors of <code>s</code> &mdash; distance 1.</li>
+      <li><code>L<sub>i+1</sub></code> = all vertices not in <code>L<sub>0</sub> &cup; &hellip; &cup; L<sub>i</sub></code> that have an edge from some vertex in <code>L<sub>i</sub></code>.</li>
+    </ul>
+
+    <figure>
+      <svg viewBox="0 0 700 185" width="100%" role="img" aria-label="BFS layers L0, L1, L2, L3 with tree edges and a non-tree edge">
+        <!-- Layer bands -->
+        <rect x="20" y="18" width="115" height="145" rx="4" fill="#f7f6ee" stroke="#d8d5c8"/>
+        <rect x="170" y="18" width="130" height="145" rx="4" fill="#f7f6ee" stroke="#d8d5c8"/>
+        <rect x="335" y="18" width="135" height="145" rx="4" fill="#f7f6ee" stroke="#d8d5c8"/>
+        <rect x="505" y="18" width="145" height="145" rx="4" fill="#f7f6ee" stroke="#d8d5c8"/>
+
+        <text x="77" y="38" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">L0 (d = 0)</text>
+        <text x="235" y="38" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">L1 (d = 1)</text>
+        <text x="402" y="38" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">L2 (d = 2)</text>
+        <text x="577" y="38" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">L3 (d = 3)</text>
+
+        <!-- BFS tree edges (solid) -->
+        <line x1="77" y1="98" x2="235" y2="68" stroke="#111" stroke-width="1.8"/>
+        <line x1="77" y1="98" x2="235" y2="128" stroke="#111" stroke-width="1.8"/>
+        <line x1="235" y1="68" x2="402" y2="68" stroke="#111" stroke-width="1.8"/>
+        <line x1="235" y1="128" x2="402" y2="128" stroke="#111" stroke-width="1.8"/>
+        <line x1="402" y1="68" x2="577" y2="98" stroke="#111" stroke-width="1.8"/>
+
+        <!-- Non-tree edges (dashed) -->
+        <line x1="235" y1="68" x2="235" y2="128" stroke="#7a1f1f" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="235" y1="128" x2="402" y2="68" stroke="#7a1f1f" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+        <!-- Vertices -->
+        <circle cx="77" cy="98" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="2"/>
+        <circle cx="235" cy="68" r="16" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="235" cy="128" r="16" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="402" cy="68" r="16" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="402" cy="128" r="16" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="577" cy="98" r="16" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+
+        <g font-family="monospace" font-size="13" text-anchor="middle" fill="#111">
+          <text x="77" y="103">S</text>
+          <text x="235" y="73">A</text>
+          <text x="235" y="133">B</text>
+          <text x="402" y="73">C</text>
+          <text x="402" y="133">D</text>
+          <text x="577" y="103">T</text>
+        </g>
+      </svg>
+      <figcaption>
+        Solid edges form the <strong>BFS shortest-path tree</strong> (parent pointers). Dashed edges are non-tree edges:
+        notice in an undirected graph they can only connect vertices in the <em>same</em> layer (<code>A&ndash;B</code>)
+        or <em>adjacent</em> layers (<code>B&ndash;C</code>)&mdash;never skipping a layer!
+      </figcaption>
+    </figure>
+
+    <h2>2. Why BFS Finds Unweighted Shortest Paths</h2>
+    <p>
+      Why can&rsquo;t an undiscovered vertex <code>v</code> at layer <code>L<sub>k</sub></code> actually have a shorter path of
+      length <code>&lt; k</code>? Proof by induction on <code>k</code>:<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">[2]</a>
+      any path of length <code>j &lt; k</code> from <code>s</code> to <code>v</code> has a second-to-last vertex <code>u</code>
+      at distance <code>j &minus; 1</code>. By induction, <code>u</code> was already placed in <code>L<sub>j&minus;1</sub></code>,
+      so when BFS scanned <code>u</code>&rsquo;s neighbors, <code>v</code> would have been discovered no later than
+      <code>L<sub>j</sub></code>&mdash;contradicting <code>v &isin; L<sub>k</sub></code>.
+    </p>
+    <p>
+      A <strong>FIFO queue</strong> (<code>collections.deque</code>) implements layer-by-layer expansion automatically:
+      all vertices in <code>L<sub>i</sub></code> sit in front of every vertex in <code>L<sub>i+1</sub></code>.
+      Equivalently, BFS is just Jeff Erickson&rsquo;s generic <em>Whatever-First Search</em> with a queue as its bag.<a class="cite" href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">[3]</a>
+    </p>
+
+    <div class="sidenote">
+      <strong>Two implementation rules that protect <code>O(|V| + |E|)</code>:</strong>
+      (1) Mark a vertex discovered <em>when you enqueue it</em>, not when you dequeue it&mdash;otherwise diamonds push the
+      same vertex repeatedly. (2) Always use <code>deque.popleft()</code> (<code>O(1)</code>), never <code>list.pop(0)</code>
+      (<code>O(|V|)</code>). See <a href="../reference/bfs.html">BFS Reference</a>.
+    </div>
+
+    <h2>3. Shortest-Path Reconstruction</h2>
+    <p>
+      Rather than storing a full list of vertices for every node (which could take <code>&Omega;(|V|<sup>2</sup>)</code>
+      space on a long path graph), BFS stores a single <a href="../reference/glossary.html#shortest-path-tree">parent map</a>
+      <code>parents[v] = u</code> (with <code>parents[s] = None</code>).<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">[2]</a>
+      To recover a shortest path from <code>s</code> to any reachable <code>t</code>, walk <code>parents</code> backward from
+      <code>t</code> until <code>None</code>, then reverse the list.
+    </p>
+
+    <h2>4. Quick Retrieval Check</h2>
+    <p>Answer from memory before checking the reference sheet.</p>
+
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "Why should BFS mark a vertex as visited when enqueueing it rather than when dequeueing it?",
+          "options": [
+            "To guarantee shortest paths on trees",
+            "To prevent duplicate entries in queue",
+            "To allow negative edge weight support",
+            "To avoid visiting every directed cycle"
+          ],
+          "answer": 1,
+          "explanation": "If a vertex has multiple neighbors in layer i, marking on dequeue lets each of them enqueue it before it is popped. Marking on enqueue ensures every vertex enters the queue at most once."
+        },
+        {
+          "prompt": "Using Python\u2019s list.pop(0) instead of collections.deque.popleft() in BFS changes worst-case runtime to what?",
+          "options": [
+            "Linear in vertices plus edges",
+            "Cubic in vertices plus edges",
+            "Square in edges plus vertices",
+            "Square in vertices plus edges"
+          ],
+          "answer": 3,
+          "explanation": "list.pop(0) shifts the remaining elements in O(|V|) time, turning up to |V| dequeues into O(|V|^2) work, for O(|V|^2 + |E|) total."
+        },
+        {
+          "prompt": "In an undirected graph, if edge {u, v} connects two vertices discovered by BFS from s, what holds for their layers d[u] and d[v]?",
+          "options": [
+            "Layer depths differ by at most one",
+            "Layer depths differ by at least one",
+            "Layer depths differ by at least two",
+            "Layer depths may differ by any gap"
+          ],
+          "answer": 0,
+          "explanation": "When the shallower endpoint u is scanned, v is either already discovered (at d[u]-1 or d[u]) or discovered immediately at d[u]+1. Thus |d[u] - d[v]| <= 1. (We will use this exact property in Lesson 0003 for bipartiteness!)"
+        },
+        {
+          "prompt": "Why does BFS return a parent map (O(|V|) space) instead of precomputing every shortest path list explicitly?",
+          "options": [
+            "Parent maps handle weighted edge costs",
+            "Path lists break on disconnected nodes",
+            "All explicit paths take quadratic space",
+            "Explicit paths cannot be built linearly"
+          ],
+          "answer": 2,
+          "explanation": "On a simple path of n vertices, the sum of all shortest-path lengths is 1 + 2 + ... + (n-1) = &Theta;(n^2). A parent-pointer tree encodes every shortest path in O(|V|) space."
+        }
+      ]'
+    ></div>
+
+    <h2>5. Hands-On Coding Lab (<code>src/graphs/bfs.py</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · BFS &amp; Unweighted Shortest Paths</p>
+      <p>
+        I scaffolded <code>src/graphs/bfs.py</code> and a failing test suite in <code>tests/graphs/test_bfs.py</code>.
+        Implement these three functions using your <code>Graph</code> class:
+      </p>
+      <ol>
+        <li><code>bfs(graph, source) -&gt; BFSResult[V]</code>: returns discovery <code>order</code>, <code>distances</code>, and <code>parents</code> for all vertices reachable from <code>source</code> (works on both undirected and directed graphs; raises <code>KeyError</code> if <code>source</code> is not in <code>graph</code>).</li>
+        <li><code>reconstruct_path(result, target) -&gt; list[V] | None</code>: walks <code>result.parents</code> back to <code>result.source</code> and reverses; returns <code>None</code> if unreachable.</li>
+        <li><code>shortest_path(graph, source, target) -&gt; list[V] | None</code>: returns a minimum-edge path from <code>source</code> to <code>target</code>, or <code>None</code> if unreachable (raises <code>KeyError</code> if either endpoint is not in <code>graph</code>).</li>
+      </ol>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/graphs/test_bfs.py
+uv run ruff check src/graphs tests/graphs</code></pre>
+      <p style="margin-bottom:0;">
+        Once green, let me know in chat&mdash;I&rsquo;ll review your code and we&rsquo;ll move to Lesson 0003
+        (Connected Components &amp; Bipartiteness Testing), which builds directly on the BFS layer property!
+      </p>
+    </div>
+
+    <h2>6. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read <strong>MIT OCW 6.006 (Spring 2020), Lecture 9: Breadth-First Search</strong>
+        (<a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">lecture notes PDF</a>)
+        alongside <strong>Kleinberg &amp; Tardos Ch. 3 slides (&sect;3.2)</strong>
+        (<a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">PDF</a>).
+        Pay close attention to the shortest-path tree argument and the undirected layer-difference theorem.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        Want to check why BFS fails on weighted graphs, whether early-exit in <code>shortest_path</code> changes worst-case
+        complexity, or how directed graphs break <code>|d[u] &minus; d[v]| &le; 1</code>? Ask me right here in chat!
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos Ch. 3 slides</a> ·
+    [2] <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 Lec. 9</a> ·
+    [3] <a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">Erickson, Ch. 5</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

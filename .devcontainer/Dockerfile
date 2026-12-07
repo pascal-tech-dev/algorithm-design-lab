@@ -1,6 +1,5 @@
 FROM mcr.microsoft.com/devcontainers/python:3.13-bookworm
 
-COPY requirements-dev.txt /tmp/requirements-dev.txt
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-RUN python -m pip install --no-cache-dir \
-    -r /tmp/requirements-dev.txt
+ENV UV_LINK_MODE=copy

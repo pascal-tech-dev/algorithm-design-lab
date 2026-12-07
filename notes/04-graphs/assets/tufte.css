@@ -1,0 +1,366 @@
+/* Shared Tufte-inspired stylesheet for Algorithm Design Lab lessons & references */
+
+:root {
+  --bg: #fffff8;
+  --surface: #f7f6ee;
+  --ink: #111111;
+  --muted: #55534b;
+  --rule: #d8d5c8;
+  --accent: #7a1f1f;
+  --accent-soft: #f5e9e7;
+  --ok: #1f5c3a;
+  --ok-bg: #ebf6ef;
+  --bad: #8a2424;
+  --bad-bg: #fbeeee;
+  --code-bg: #f3f1e7;
+  --font-serif: "ETBook", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 52rem;
+  padding: 2.5rem 1.75rem 4.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  line-height: 1.68;
+}
+
+header.doc-header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.35rem;
+}
+
+h1 {
+  font-weight: 400;
+  font-size: 2.25rem;
+  line-height: 1.18;
+  margin: 0 0 0.5rem;
+}
+
+.subtitle {
+  font-style: italic;
+  color: var(--muted);
+  margin: 0;
+  font-size: 1.12rem;
+}
+
+h2 {
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.55rem;
+  line-height: 1.25;
+  margin: 2.4rem 0 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+h3 {
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin: 1.6rem 0 0.4rem;
+}
+
+p {
+  margin: 0 0 1.05rem;
+}
+
+ul, ol {
+  margin: 0 0 1.15rem;
+  padding-left: 1.4rem;
+}
+
+li {
+  margin-bottom: 0.38rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+nav.doc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  padding: 0.1em 0.32em;
+  border-radius: 3px;
+}
+
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.52;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.95rem 1.15rem;
+  overflow-x: auto;
+  margin: 1.1rem 0 1.3rem;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.callout,
+.lab-box,
+.source-box,
+.teacher-note {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  padding: 1rem 1.25rem;
+  margin: 1.4rem 0;
+}
+
+.callout-title {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.45rem;
+}
+
+.lab-box {
+  border-left-color: var(--ok);
+}
+
+.lab-box .callout-title {
+  color: var(--ok);
+}
+
+.sidenote {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--muted);
+  border-left: 2px solid var(--rule);
+  padding-left: 0.9rem;
+  margin: 0.6rem 0 1.1rem 0.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.3rem 0 1.5rem;
+  font-size: 0.96rem;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+thead th {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 2px solid var(--ink);
+}
+
+figure {
+  margin: 1.4rem 0;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+figcaption {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin-top: 0.6rem;
+}
+
+dl.glossary dt {
+  font-weight: 600;
+  margin-top: 1.1rem;
+  font-size: 1.06rem;
+}
+
+dl.glossary dd {
+  margin: 0.25rem 0 0.7rem 1.25rem;
+}
+
+.cite {
+  font-family: var(--font-sans);
+  font-size: 0.78em;
+  vertical-align: super;
+  margin-left: 0.1em;
+}
+
+/* Interactive quiz component */
+.quiz-container {
+  margin: 1.5rem 0;
+}
+
+.quiz-card {
+  border: 1px solid var(--rule);
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 1.15rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.quiz-prompt {
+  font-weight: 600;
+  margin: 0 0 0.8rem;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.55rem;
+}
+
+.quiz-option {
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+.quiz-option.correct {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.quiz-option.incorrect {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.quiz-feedback {
+  margin-top: 0.7rem;
+  font-size: 0.95rem;
+  line-height: 1.48;
+  min-height: 1.3em;
+}
+
+.quiz-feedback.ok {
+  color: var(--ok);
+}
+
+.quiz-feedback.bad {
+  color: var(--bad);
+}
+
+.quiz-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  color: var(--muted);
+  padding-top: 0.4rem;
+}
+
+.quiz-reset {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  padding: 0.35rem 0.75rem;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.quiz-reset:hover {
+  border-color: var(--ink);
+}
+
+footer.doc-footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+@media print {
+  html, body {
+    background: #ffffff;
+    max-width: none;
+    padding: 0;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  nav.doc-nav,
+  .quiz-container,
+  .no-print {
+    display: none;
+  }
+  a {
+    color: #000000;
+    text-decoration: none;
+  }
+  h2 {
+    page-break-after: avoid;
+  }
+  table, figure, pre, .callout, .lab-box {
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Connected Components &amp; Bipartiteness</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>Connected Components &amp; Bipartiteness</h1>
+    <p class="subtitle">Full-BFS partitioning, 2-coloring, and the odd-cycle obstruction. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0003-components-and-bipartite.html">Lesson 0003</a>
+      <a href="./bfs.html">Reference: BFS</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Connected Components (Undirected)</h2>
+    <pre><code>def connected_components(graph):
+    visited = set()
+    components = []
+    for seed in graph.vertices():
+        if seed in visited:
+            continue
+        # one BFS/DFS marks exactly one component
+        order, _, _ = bfs(graph, seed)   # or inline a visited set
+        component = frozenset(order)
+        visited |= component
+        components.append(component)
+    return components  # partition of V; O(|V| + |E|)</code></pre>
+    <ul>
+      <li>Each vertex belongs to <strong>exactly one</strong> component.</li>
+      <li>Isolated vertices are singleton components.</li>
+      <li>Directed graphs need a different notion (weak / strong connectivity)&mdash;out of scope here.</li>
+    </ul>
+
+    <h2>Bipartiteness via BFS 2-Coloring</h2>
+    <pre><code>def bipartite_check(graph):
+    colors = {}            # vertex -&gt; 0 or 1
+    parents = {}
+    for seed in graph.vertices():
+        if seed in colors:
+            continue
+        colors[seed] = 0
+        parents[seed] = None
+        queue = deque([seed])
+        while queue:
+            u = queue.popleft()
+            for v in graph.neighbors(u):
+                if v not in colors:
+                    colors[v] = 1 - colors[u]
+                    parents[v] = u
+                    queue.append(v)
+                elif colors[v] == colors[u]:
+                    # conflict: same-layer edge =&gt; odd cycle
+                    return False, None, odd_cycle_from(parents, u, v)
+    return True, colors, None</code></pre>
+
+    <h2>Core Theorems (Kleinberg &amp; Tardos &sect;3.4)</h2>
+    <ul>
+      <li>
+        <strong>Layer lemma:</strong> After BFS from <code>s</code> in a connected undirected graph, either
+        (i) no edge joins two nodes of the same layer &rArr; graph is bipartite (color by parity of distance), or
+        (ii) some edge joins two nodes of the same layer &rArr; an odd cycle exists.
+      </li>
+      <li>
+        <strong>Characterization:</strong> An undirected graph is bipartite <em>iff</em> it contains no odd-length cycle.
+      </li>
+      <li>
+        <strong>Odd-cycle witness:</strong> Given a conflict edge <code>{x, y}</code> with <code>d[x] = d[y]</code>,
+        climb both parent chains to their LCA <code>z</code>; the cycle
+        <code>x &hellip; z &hellip; y &mdash; x</code> has length <code>1 + 2(d[x] &minus; d[z])</code>, which is odd.
+      </li>
+    </ul>
+
+    <h2>Complexity</h2>
+    <table>
+      <thead>
+        <tr><th>Algorithm</th><th>Time</th><th>Space</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Connected components (Full-BFS)</td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td><code>O(|V|)</code></td>
+        </tr>
+        <tr>
+          <td>Bipartite check + optional odd cycle</td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td><code>O(|V|)</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer class="doc-footer">
+    Algorithm Design Lab · Reference sheet for
+    <a href="../lessons/0003-components-and-bipartite.html">Lesson 0003</a>.
+  </footer>
+</body>
+</html>

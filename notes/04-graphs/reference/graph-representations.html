@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Graph Representations</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Cheat Sheet</p>
+    <h1>Graph Representations</h1>
+    <p class="subtitle">Space, operation costs, and Python idioms for adjacency lists vs. adjacency matrices.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0001-graph-fundamentals-and-representation.html">Lesson 0001: Fundamentals &amp; Representation</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Complexity Comparison</h2>
+    <p>
+      Let <code>V = |V|</code>, <code>E = |E|</code>, and <code>deg(u)</code> denote out-degree in directed graphs
+      (degree in undirected graphs). Bounds follow
+      <a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">Erickson (Ch. 5, &sect;5.4)</a>
+      and <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 (Lec. 9)</a>.
+      Asterisks (<code>*</code>) mark expected amortized bounds for hash tables.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Operation</th>
+          <th>Adjacency List (<code>dict[V, list[V]]</code>)</th>
+          <th>Adjacency Set (<code>dict[V, set[V]]</code>)</th>
+          <th>Adjacency Matrix (<code>V &times; V</code>)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Space</strong></td>
+          <td><code>&Theta;(V + E)</code></td>
+          <td><code>&Theta;(V + E)</code></td>
+          <td><code>&Theta;(V<sup>2</sup>)</code></td>
+        </tr>
+        <tr>
+          <td><strong>Check edge <code>(u, v)</code></strong></td>
+          <td><code>O(1 + deg(u))</code></td>
+          <td><code>O(1)*</code></td>
+          <td><code>&Theta;(1)</code></td>
+        </tr>
+        <tr>
+          <td><strong>Iterate neighbors of <code>u</code></strong></td>
+          <td><code>&Theta;(1 + deg(u))</code></td>
+          <td><code>&Theta;(1 + deg(u))</code></td>
+          <td><code>&Theta;(V)</code></td>
+        </tr>
+        <tr>
+          <td><strong>Iterate all edges</strong></td>
+          <td><code>&Theta;(V + E)</code></td>
+          <td><code>&Theta;(V + E)</code></td>
+          <td><code>&Theta;(V<sup>2</sup>)</code></td>
+        </tr>
+        <tr>
+          <td><strong>Add edge <code>(u, v)</code></strong></td>
+          <td><code>O(1)*</code> (if no dup check)</td>
+          <td><code>O(1)*</code> (dedupes automatically)</td>
+          <td><code>&Theta;(1)</code></td>
+        </tr>
+        <tr>
+          <td><strong>Remove edge <code>(u, v)</code></strong></td>
+          <td><code>O(1 + deg(u))</code></td>
+          <td><code>O(1)*</code></td>
+          <td><code>&Theta;(1)</code></td>
+        </tr>
+        <tr>
+          <td><strong>Add vertex</strong></td>
+          <td><code>O(1)*</code></td>
+          <td><code>O(1)*</code></td>
+          <td><code>&Theta;(V<sup>2</sup>)</code> (resize)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>When to Reach for Each</h2>
+    <ul>
+      <li>
+        <strong>Adjacency List / Adjacency Set (Default):</strong> Almost all real-world graphs
+        (roads, dependency graphs, social networks, web graphs) are sparse (<code>E &ll; V<sup>2</sup></code>).
+        Traversals (BFS, DFS, Topo Sort, SCCs) scan every vertex's neighbor list once, achieving
+        linear time <code>O(V + E)</code> by the <a href="./glossary.html#handshaking">Handshaking Lemma</a>.
+      </li>
+      <li>
+        <strong>Adjacency Matrix:</strong> Best when the graph is dense (<code>E = &Theta;(V<sup>2</sup>)</code>),
+        small enough that <code>V<sup>2</sup></code> fits easily in cache, when you do heavy algebraic operations
+        (e.g., <code>A<sup>k</sup></code> counts walks of length <code>k</code>), or when you need strict
+        worst-case <code>O(1)</code> edge queries with zero hash overhead.
+      </li>
+    </ul>
+
+    <h2>Undirected vs. Directed Storage Invariants</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Undirected Simple Graph</th>
+          <th>Directed Simple Graph</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Adjacency List entry for edge <code>(u, v)</code></strong></td>
+          <td>Stored <em>twice</em>: <code>v &isin; adj[u]</code> and <code>u &isin; adj[v]</code></td>
+          <td>Stored <em>once</em>: <code>v &isin; adj[u]</code> only</td>
+        </tr>
+        <tr>
+          <td><strong>Adjacency Matrix symmetry</strong></td>
+          <td>Always symmetric: <code>A[u][v] == A[v][u]</code></td>
+          <td>Generally asymmetric</td>
+        </tr>
+        <tr>
+          <td><strong>Main diagonal <code>A[u][u]</code></strong></td>
+          <td>All zeros (no self-loops)</td>
+          <td>All zeros (no self-loops)</td>
+        </tr>
+        <tr>
+          <td><strong>Edge count <code>|E|</code> from adjacency lists</strong></td>
+          <td><code>(&sum; len(adj[u])) // 2</code></td>
+          <td><code>&sum; len(adj[u])</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Common Implementation Traps</h2>
+    <ul>
+      <li><strong>Forgetting isolated vertices:</strong> A graph built only from an edge list silently drops degree-0 vertices. Always keep every vertex as a key in <code>adj</code>, even when its neighbor collection is empty.</li>
+      <li><strong>Mutating internal state through returned neighbors:</strong> Returning a raw internal <code>set</code> or <code>list</code> lets callers corrupt the graph (e.g., breaking symmetry in an undirected graph). Return a <code>frozenset</code> or read-only view.</li>
+      <li><strong>Double-counting undirected edges:</strong> Summing <code>len(adj[u])</code> across all vertices yields <code>2|E|</code> for undirected graphs, not <code>|E|</code>.</li>
+      <li><strong>Confusing <code>in_degree</code> on directed adjacency lists:</strong> Out-adjacency lists give <code>out_degree(v)</code> in <code>O(1)</code>, while computing <code>in_degree(v)</code> requires scanning all adjacency lists (<code>O(V + E)</code>) unless you also maintain reverse/in-degree maps.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Algorithm Design Lab · Reference sheet for <a href="../lessons/0001-graph-fundamentals-and-representation.html">Lesson 0001</a>.
+  </footer>
+</body>
+</html>

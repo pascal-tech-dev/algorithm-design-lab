@@ -5,9 +5,6 @@ A blocking pair consists of a man m and a woman w who are not currently to each 
     2. w prefers m over her current partner.
 """
 
-from operator import index
-
-
 def is_stable_matching(
     men_pref: dict[str, list[str]],
     women_pref: dict[str, list[str]],
@@ -87,34 +84,35 @@ def is_stable_matching_improved(
     return True
 
 
-# For example: below is not stable
-men_preferences = {
-    "m1": ["w2", "w1", "w3"],
-    "m2": ["w2", "w3", "w1"],
-    "m3": ["w3", "w1", "w2"],
-}
+if __name__ == "__main__":
+    # For example: below is not stable
+    men_preferences = {
+        "m1": ["w2", "w1", "w3"],
+        "m2": ["w2", "w3", "w1"],
+        "m3": ["w3", "w1", "w2"],
+    }
 
-women_preferences = {
-    "w1": ["m1", "m2", "m3"],
-    "w2": ["m1", "m2", "m3"],
-    "w3": ["m3", "m2", "m1"],
-}
+    women_preferences = {
+        "w1": ["m1", "m2", "m3"],
+        "w2": ["m1", "m2", "m3"],
+        "w3": ["m3", "m2", "m1"],
+    }
 
-matching = [
-    ("m1", "w1"),
-    ("m2", "w2"),
-    ("m3", "w3"),
-]
+    matching = [
+        ("m1", "w1"),
+        ("m2", "w2"),
+        ("m3", "w3"),
+    ]
 
-assert is_stable_matching(
-    men_preferences,
-    women_preferences,
-    matching,
-) is False
+    assert is_stable_matching(
+        men_preferences,
+        women_preferences,
+        matching,
+    ) is False
 
-assert is_stable_matching_improved(
-    men_preferences,
-    women_preferences,
-    matching,
-) is False
+    assert is_stable_matching_improved(
+        men_preferences,
+        women_preferences,
+        matching,
+    ) is False
 

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary — Graph Algorithms</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Living Glossary</p>
+    <h1>Graph Algorithms Glossary</h1>
+    <p class="subtitle">Canonical terms used across every lesson in this workspace. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0001-graph-fundamentals-and-representation.html">Lesson 0001: Fundamentals &amp; Representation</a>
+      <a href="../lessons/0002-bfs-and-shortest-paths.html">Lesson 0002: BFS &amp; Shortest Paths</a>
+      <a href="../lessons/0003-components-and-bipartite.html">Lesson 0003: Components &amp; Bipartite</a>
+      <a href="./graph-representations.html">Reference: Graph Representations</a>
+      <a href="./bfs.html">Reference: BFS</a>
+      <a href="./components-bipartite.html">Reference: Components &amp; Bipartite</a>
+    </nav>
+  </header>
+
+  <main>
+    <p>
+      Definitions follow
+      <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos (Ch. 3)</a>,
+      <a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">Erickson (Ch. 5)</a>, and
+      <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 (Lec. 9)</a>.
+      Every lesson in this course adheres to the distinctions below.
+    </p>
+
+    <h2>Core Structure</h2>
+    <dl class="glossary">
+      <dt id="graph">Graph, G = (V, E)</dt>
+      <dd>
+        A pair of sets: a finite set of <strong>vertices</strong> (or <em>nodes</em>) <code>V</code>
+        and a set of <strong>edges</strong> <code>E</code> connecting pairs of vertices.
+        Standard size notation: <code>n = |V|</code> and <code>m = |E|</code>.
+      </dd>
+
+      <dt id="undirected-directed">Undirected vs. Directed Graph (Digraph)</dt>
+      <dd>
+        In an <strong>undirected graph</strong>, each edge is an unordered pair <code>{u, v}</code> (written <code>uv</code>):
+        symmetry holds automatically. In a <strong>directed graph</strong>, each edge is an ordered pair <code>(u, v)</code>
+        (written <code>u &rarr; v</code>), with <strong>tail</strong> <code>u</code> and <strong>head</strong> <code>v</code>.
+      </dd>
+
+      <dt id="simple-graph">Simple Graph</dt>
+      <dd>
+        A graph with no <strong>self-loops</strong> (<code>u &ne; v</code> for every edge) and no
+        <strong>parallel (duplicate) edges</strong>. In a simple graph, <code>m &le; n(n&minus;1)/2</code>
+        when undirected, and <code>m &le; n(n&minus;1)</code> when directed.
+      </dd>
+
+      <dt id="adjacent">Adjacent / Neighbor / Predecessor / Successor</dt>
+      <dd>
+        In an undirected graph, if <code>{u, v} &isin; E</code>, then <code>u</code> and <code>v</code> are
+        <strong>adjacent</strong> (<strong>neighbors</strong>). In a directed graph, if <code>(u, v) &isin; E</code>,
+        then <code>u</code> is a <strong>predecessor</strong> (in-neighbor) of <code>v</code>, and <code>v</code>
+        is a <strong>successor</strong> (out-neighbor) of <code>u</code>.
+      </dd>
+
+      <dt id="degree">Degree, In-Degree, Out-Degree</dt>
+      <dd>
+        In an undirected graph, <code>deg(v)</code> is the number of edges incident to <code>v</code>.
+        In a directed graph, <code>deg<sup>+</sup>(v)</code> (<strong>out-degree</strong>) is the number of outgoing edges
+        from <code>v</code>, and <code>deg<sup>&minus;</sup>(v)</code> (<strong>in-degree</strong>) is the number of incoming
+        edges to <code>v</code>.
+      </dd>
+
+      <dt id="handshaking">Handshaking Lemma</dt>
+      <dd>
+        In any undirected graph, <code>&sum;<sub>v &isin; V</sub> deg(v) = 2|E|</code>, because every edge contributes
+        1 to the degree of each of its two endpoints. In any directed graph,
+        <code>&sum;<sub>v &isin; V</sub> deg<sup>+</sup>(v) = &sum;<sub>v &isin; V</sub> deg<sup>&minus;</sup>(v) = |E|</code>.
+        This identity is why scanning all adjacency lists takes <code>&Theta;(|V| + |E|)</code> time rather than
+        <code>&Theta;(|V|<sup>2</sup>)</code>.
+      </dd>
+
+      <dt id="transpose">Transpose (Reverse) Graph, G<sup>T</sup></dt>
+      <dd>
+        For a directed graph <code>G = (V, E)</code>, its transpose <code>G<sup>T</sup> = (V, E<sup>T</sup>)</code>
+        has the same vertices with every edge reversed: <code>(v, u) &isin; E<sup>T</sup></code> iff
+        <code>(u, v) &isin; E</code>. For an undirected graph, <code>G<sup>T</sup> = G</code>.
+      </dd>
+    </dl>
+
+    <h2>Paths, Cycles, and Connectivity</h2>
+    <dl class="glossary">
+      <dt id="walk-path">Walk vs. Simple Path</dt>
+      <dd>
+        A <strong>walk</strong> is a sequence of vertices <code>(v<sub>0</sub>, v<sub>1</sub>, &hellip;, v<sub>k</sub>)</code>
+        where each consecutive pair is an edge in <code>E</code>; its <strong>length</strong> is <code>k</code> (number of edges).
+        A <strong>simple path</strong> (often just <em>path</em>) is a walk that visits no vertex twice.
+      </dd>
+
+      <dt id="cycle">Cycle</dt>
+      <dd>
+        A closed walk <code>(v<sub>0</sub>, v<sub>1</sub>, &hellip;, v<sub>k</sub>)</code> with <code>v<sub>0</sub> = v<sub>k</sub></code>
+        whose intermediate vertices are distinct (for simple undirected graphs, <code>k &ge; 3</code>; for simple directed graphs,
+        <code>k &ge; 2</code>).
+      </dd>
+
+      <dt id="connected">Connected Graph &amp; Component</dt>
+      <dd>
+        An undirected graph is <strong>connected</strong> if a path exists between every pair of vertices.
+        A <strong>(connected) component</strong> is a maximal connected subgraph.
+      </dd>
+
+      <dt id="tree-forest">Tree &amp; Forest</dt>
+      <dd>
+        A <strong>forest</strong> is an acyclic undirected graph. A <strong>tree</strong> is a connected acyclic
+        undirected graph. On <code>n</code> vertices, any two of {connected, acyclic, <code>n &minus; 1</code> edges}
+        imply the third.
+      </dd>
+
+      <dt id="dag">DAG (Directed Acyclic Graph)</dt>
+      <dd>
+        A directed graph containing no directed cycle. Every DAG admits at least one topological ordering.
+      </dd>
+
+      <dt id="sparse-dense">Sparse vs. Dense Graph</dt>
+      <dd>
+        Informally, a graph is <strong>sparse</strong> when <code>|E| = O(|V|)</code> (or <code>|E| &ll; |V|<sup>2</sup></code>),
+        and <strong>dense</strong> when <code>|E| = &Theta;(|V|<sup>2</sup>)</code>.
+      </dd>
+
+      <dt id="reachability">Reachable / Reachability</dt>
+      <dd>
+        Vertex <code>v</code> is <strong>reachable</strong> from <code>u</code> if there exists a path (directed path in a digraph)
+        from <code>u</code> to <code>v</code>.
+      </dd>
+
+      <dt id="distance">Unweighted Distance, &delta;(u, v)</dt>
+      <dd>
+        The minimum number of edges on any path from <code>u</code> to <code>v</code>
+        (<code>&delta;(u, u) = 0</code>; <code>&delta;(u, v) = &infin;</code> if <code>v</code> is unreachable from <code>u</code>).
+      </dd>
+
+      <dt id="bfs-layers">BFS Layers (L<sub>0</sub>, L<sub>1</sub>, &hellip;)</dt>
+      <dd>
+        The partition of vertices reachable from source <code>s</code> by unweighted distance:
+        <code>L<sub>i</sub> = {v &isin; V : &delta;(s, v) = i}</code>.
+      </dd>
+
+      <dt id="shortest-path-tree">Shortest-Path Tree (Parent Map)</dt>
+      <dd>
+        A rooted tree rooted at source <code>s</code> encoded via <code>parents[v]</code> (the predecessor of <code>v</code> on a
+        shortest path from <code>s</code>, with <code>parents[s] = None</code>). Stores shortest paths to all reachable vertices in
+        <code>O(|V|)</code> space.
+      </dd>
+
+      <dt id="full-bfs">Full-BFS (Multi-Source Sweep)</dt>
+      <dd>
+        Repeat a single-source BFS (or DFS) from every still-unvisited seed until every vertex has been visited.
+        Runs in <code>O(|V| + |E|)</code> total and partitions an undirected graph into its connected components.
+      </dd>
+
+      <dt id="bipartite">Bipartite Graph / 2-Colorable</dt>
+      <dd>
+        An undirected graph whose vertices can be colored with two colors so that every edge joins opposite colors.
+        Equivalent: the vertex set admits a bipartition <code>(L, R)</code> with every edge crossing between <code>L</code> and <code>R</code>.
+      </dd>
+
+      <dt id="odd-cycle">Odd Cycle</dt>
+      <dd>
+        A cycle whose length (edge count) is odd. An undirected graph is bipartite if and only if it contains
+        <em>no</em> odd cycle.
+      </dd>
+    </dl>
+  </main>
+
+  <footer class="doc-footer">
+    Algorithm Design Lab · Glossary grows with each lesson.
+  </footer>
+</body>
+</html>

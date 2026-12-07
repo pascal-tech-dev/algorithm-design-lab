@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0003: Connected Components &amp; Bipartiteness</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0003 · Graphs Unit</p>
+    <h1>Connected Components &amp; Bipartiteness</h1>
+    <p class="subtitle">
+      Full-BFS partitioning of an undirected graph, then 2-coloring via BFS layers to detect (and witness) odd cycles.
+    </p>
+    <nav class="doc-nav">
+      <a href="./0002-bfs-and-shortest-paths.html">&larr; Lesson 0002</a>
+      <a href="../reference/components-bipartite.html">Reference: Components &amp; Bipartite</a>
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Reuse your BFS machinery to (1) partition an undirected graph into
+        <a href="../reference/glossary.html#connected">connected components</a> and (2) decide
+        <a href="../reference/glossary.html#bipartite">bipartiteness</a>, returning either a valid 2-coloring or an
+        <a href="../reference/glossary.html#odd-cycle">odd-cycle</a> witness&mdash;all in <code>O(|V| + |E|)</code>.
+      </p>
+    </div>
+
+    <h2>1. Components = Full-BFS</h2>
+    <p>
+      A single BFS from <code>s</code> marks exactly the vertices reachable from <code>s</code>. In an
+      <em>undirected</em> graph, that set is precisely the connected component of <code>s</code>.
+      To find <em>all</em> components, sweep every still-unvisited seed and run BFS again&mdash;MIT 6.006 calls this
+      <a href="../reference/glossary.html#full-bfs">Full-BFS</a>.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">[1]</a>
+      Because each vertex and edge is processed at most a constant number of times, the whole sweep is still
+      <code>O(|V| + |E|)</code>.
+    </p>
+    <p>
+      Isolated vertices become singleton components. Directed graphs are out of scope here: &ldquo;connected component&rdquo;
+      is an undirected notion (strong connectivity comes in Lesson 0006).
+    </p>
+
+    <h2>2. Bipartite &hArr; No Odd Cycle</h2>
+    <p>
+      An undirected graph is bipartite if its vertices can be 2-colored so every edge joins opposite colors.
+      Kleinberg &amp; Tardos prove the obstruction is exactly an odd cycle:<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[2]</a>
+    </p>
+    <ul>
+      <li>If the graph is bipartite, no odd cycle can exist (an odd cycle is not 2-colorable).</li>
+      <li>
+        Conversely: run BFS from each component seed. By the undirected layer property from Lesson 0002,
+        every edge joins adjacent layers <em>or</em> the same layer. Color by parity of distance
+        (<code>color(v) = d(v) mod 2</code>). If no same-layer edge appears, the coloring is proper and the
+        graph is bipartite. If some edge <code>{x, y}</code> joins two vertices of the same layer, their
+        lowest common ancestor <code>z</code> in the BFS tree yields an odd cycle of length
+        <code>1 + 2(d[x] &minus; d[z])</code>.
+      </li>
+    </ul>
+
+    <figure>
+      <svg viewBox="0 0 700 180" width="100%" role="img" aria-label="Bipartite layers vs same-layer conflict creating an odd cycle">
+        <text x="20" y="22" font-family="sans-serif" font-size="12" font-weight="600" fill="#55534b">BIPARTITE (no same-layer edges)</text>
+        <text x="380" y="22" font-family="sans-serif" font-size="12" font-weight="600" fill="#55534b">NOT BIPARTITE (same-layer edge)</text>
+
+        <!-- Left: bipartite -->
+        <circle cx="60" cy="100" r="16" fill="#fffff8" stroke="#1f5c3a" stroke-width="2"/>
+        <circle cx="140" cy="60" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="2"/>
+        <circle cx="140" cy="140" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="2"/>
+        <circle cx="230" cy="100" r="16" fill="#fffff8" stroke="#1f5c3a" stroke-width="2"/>
+        <line x1="60" y1="100" x2="140" y2="60" stroke="#111" stroke-width="1.6"/>
+        <line x1="60" y1="100" x2="140" y2="140" stroke="#111" stroke-width="1.6"/>
+        <line x1="140" y1="60" x2="230" y2="100" stroke="#111" stroke-width="1.6"/>
+        <line x1="140" y1="140" x2="230" y2="100" stroke="#111" stroke-width="1.6"/>
+        <g font-family="monospace" font-size="12" text-anchor="middle" fill="#111">
+          <text x="60" y="104">S</text>
+          <text x="140" y="64">A</text>
+          <text x="140" y="144">B</text>
+          <text x="230" y="104">C</text>
+        </g>
+        <text x="20" y="168" font-family="sans-serif" font-size="11" fill="#55534b">color = d mod 2</text>
+
+        <!-- Right: conflict -->
+        <circle cx="420" cy="100" r="16" fill="#fffff8" stroke="#1f5c3a" stroke-width="2"/>
+        <circle cx="510" cy="60" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="2"/>
+        <circle cx="510" cy="140" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="2"/>
+        <line x1="420" y1="100" x2="510" y2="60" stroke="#111" stroke-width="1.6"/>
+        <line x1="420" y1="100" x2="510" y2="140" stroke="#111" stroke-width="1.6"/>
+        <line x1="510" y1="60" x2="510" y2="140" stroke="#7a1f1f" stroke-width="2.2" stroke-dasharray="5,3"/>
+        <g font-family="monospace" font-size="12" text-anchor="middle" fill="#111">
+          <text x="420" y="104">S</text>
+          <text x="510" y="64">A</text>
+          <text x="510" y="144">B</text>
+        </g>
+        <text x="380" y="168" font-family="sans-serif" font-size="11" fill="#55534b">dashed {A,B}: same layer &rArr; triangle S-A-B is odd</text>
+      </svg>
+      <figcaption>
+        Left: a proper 2-coloring from BFS layers. Right: a same-layer edge forces an odd cycle through the BFS-tree LCA.
+      </figcaption>
+    </figure>
+
+    <h2>3. Quick Retrieval Check</h2>
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "Why does Full-BFS still run in O(|V| + |E|) time even though it may start many BFS searches?",
+          "options": [
+            "Each vertex is visited at most once overall",
+            "Each search ignores edges between components",
+            "Queue operations cancel across all components",
+            "Isolated vertices are skipped before any search"
+          ],
+          "answer": 0,
+          "explanation": "A shared visited set ensures each vertex is enqueued once and each edge is scanned a constant number of times across the whole sweep."
+        },
+        {
+          "prompt": "In an undirected BFS tree, which event proves the graph is not bipartite?",
+          "options": [
+            "An edge joining adjacent BFS layers",
+            "An edge joining two same-layer nodes",
+            "A tree edge spanning three layer jumps",
+            "A disconnected seed with degree zero"
+          ],
+          "answer": 1,
+          "explanation": "Kleinberg &amp; Tardos: a same-layer edge yields an odd cycle through the LCA. Adjacent-layer edges are exactly what a proper 2-coloring expects."
+        },
+        {
+          "prompt": "If conflict edge {x, y} has d[x] = d[y] = j and LCA z has d[z] = i, what is the odd-cycle length?",
+          "options": [
+            "Exactly two times (j + i) plus one",
+            "Exactly two times (j - i) plus one",
+            "Exactly two times (i - j) plus one",
+            "Exactly two times (j - i) plus two"
+          ],
+          "answer": 1,
+          "explanation": "Cycle length = 1 (the conflict edge) + (j - i) + (j - i) = 1 + 2(j - i), which is always odd."
+        },
+        {
+          "prompt": "Why is connected_components defined only for undirected graphs in this lesson?",
+          "options": [
+            "Directed BFS cannot mark any vertex twice",
+            "Reachability is asymmetric in digraphs",
+            "Directed edge counts break handshaking sums",
+            "Queues only work when adjacency is symmetric"
+          ],
+          "answer": 1,
+          "explanation": "In a digraph, u can reach v without v reaching u, so the undirected notion of a single mutual component fails. Strong connectivity (Lesson 0006) is the directed analogue."
+        }
+      ]'
+    ></div>
+
+    <h2>4. Hands-On Coding Lab (<code>src/graphs/components.py</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Components + Bipartite Check</p>
+      <p>
+        Scaffolded in <code>src/graphs/components.py</code> with tests in
+        <code>tests/graphs/test_components.py</code>:
+      </p>
+      <ol>
+        <li><code>connected_components(graph) -&gt; list[frozenset[V]]</code> &mdash; Full-BFS partition of an undirected graph (raise <code>ValueError</code> if directed). Order of components and vertices inside them is unspecified.</li>
+        <li><code>bipartite_check(graph) -&gt; BipartiteResult[V]</code> &mdash; undirected only. If bipartite: <code>is_bipartite=True</code>, a complete <code>colors: dict[V, int]</code> with values in <code>{0, 1}</code>, and <code>odd_cycle=None</code>. If not: <code>is_bipartite=False</code>, <code>colors=None</code>, and <code>odd_cycle</code> a list of vertices forming a simple odd cycle (first vertex repeated at the end is OK but not required).</li>
+      </ol>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/graphs/test_components.py
+uv run ruff check src/graphs tests/graphs</code></pre>
+      <p style="margin-bottom:0;">
+        When green, tell me here&mdash;next is Lesson 0004 (Depth-First Search &amp; Edge Classification).
+      </p>
+    </div>
+
+    <h2>5. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read <strong>Kleinberg &amp; Tardos Ch. 3 slides, &sect;3.4 Testing Bipartiteness</strong>
+        (<a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">PDF</a>)
+        for the layer lemma and odd-cycle construction via LCA. Skim
+        <a href="https://cp-algorithms.com/graph/search-for-connected-components.html">CP-Algorithms: Connected Components</a>
+        as a compact implementation checklist.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        Unsure how to climb to the LCA for the odd-cycle witness, or whether trees/forests are always bipartite?
+        Ask me in chat anytime.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lec. 10</a> ·
+    [2] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos Ch. 3 slides</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

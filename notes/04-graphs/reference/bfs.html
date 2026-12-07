@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Breadth-First Search (BFS)</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>Breadth-First Search &amp; Unweighted Shortest Paths</h1>
+    <p class="subtitle">Layer invariant, parent-pointer reconstruction, complexity, and common bugs. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0002-bfs-and-shortest-paths.html">Lesson 0002: BFS &amp; Shortest Paths</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+      <a href="./graph-representations.html">Reference: Graph Representations</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Algorithm Template (Mark on Enqueue)</h2>
+    <pre><code>from collections import deque
+
+def bfs(graph, source):
+    distances = {source: 0}
+    parents = {source: None}
+    order = []
+    queue = deque([source])
+
+    while queue:
+        u = queue.popleft()
+        order.append(u)
+        for v in graph.neighbors(u):
+            if v not in distances:          # mark on discovery, NOT dequeue
+                distances[v] = distances[u] + 1
+                parents[v] = u
+                queue.append(v)
+
+    return order, distances, parents</code></pre>
+
+    <h2>Complexity (Adjacency List)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Bound</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Time</strong></td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td>Each reachable vertex is enqueued/dequeued at most once; each incident edge is scanned at most twice (undirected) or once (directed).</td>
+        </tr>
+        <tr>
+          <td><strong>Space</strong></td>
+          <td><code>O(|V|)</code></td>
+          <td><code>distances</code>, <code>parents</code>, <code>order</code>, and <code>queue</code> each hold at most <code>|V|</code> vertices.</td>
+        </tr>
+        <tr>
+          <td><strong>Path reconstruction</strong></td>
+          <td><code>O(&delta;(s, t))</code></td>
+          <td>Follow <code>parents</code> backward from <code>t</code> to <code>s</code>, then reverse.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Core Invariants</h2>
+    <ul>
+      <li>
+        <strong>Layer optimality:</strong> Every vertex in layer <code>L<sub>i</sub></code> has unweighted shortest-path
+        distance <code>&delta;(s, v) = i</code>. Because the queue is FIFO, all vertices of distance <code>i</code> are
+        dequeued before any vertex of distance <code>i + 1</code>.
+        (<a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos Ch. 3, &sect;3.2</a>)
+      </li>
+      <li>
+        <strong>Edge layer bound (undirected):</strong> For every edge <code>{u, v} &isin; E</code> in <code>s</code>&rsquo;s
+        component, <code>|d[u] &minus; d[v]| &le; 1</code>.
+      </li>
+      <li>
+        <strong>Edge layer bound (directed):</strong> For every directed edge <code>(u, v) &isin; E</code> with
+        <code>u</code> reachable from <code>s</code>, <code>d[v] &le; d[u] + 1</code>. (Edges may point back to earlier
+        layers, never forward by more than 1.)
+      </li>
+      <li>
+        <strong>Shortest-path tree:</strong> The edges <code>(parents[v], v)</code> form a spanning tree of all vertices
+        reachable from <code>s</code>, storing all shortest paths in <code>O(|V|)</code> space instead of
+        <code>&Omega;(|V|<sup>2</sup>)</code>.
+        (<a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 Lec. 9</a>)
+      </li>
+    </ul>
+
+    <h2>The 3 Classic BFS Bugs</h2>
+    <ul>
+      <li><strong>Using <code>list.pop(0)</code> instead of <code>deque.popleft()</code>:</strong> Shifts the array in <code>O(|V|)</code> per pop, degrading BFS to <code>O(|V|<sup>2</sup> + |E|)</code>.</li>
+      <li><strong>Marking visited on dequeue instead of enqueue:</strong> The same vertex gets pushed multiple times before it is popped, bloating the queue up to <code>O(|E|)</code> and risking wrong distances/parents.</li>
+      <li><strong>Assuming all vertices are reachable:</strong> Always check whether <code>target in parents</code> (return <code>None</code> if unreachable) and raise <code>KeyError</code> if <code>source</code> is not in <code>V</code>.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Algorithm Design Lab · Reference sheet for <a href="../lessons/0002-bfs-and-shortest-paths.html">Lesson 0002</a>.
+  </footer>
+</body>
+</html>

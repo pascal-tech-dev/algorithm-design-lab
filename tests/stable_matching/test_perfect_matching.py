@@ -1,4 +1,4 @@
-from perfect_matching import is_perfect_matching
+from stable_matching.perfect_matching import is_perfect_matching
 
 
 def test_valid_perfect_matching():

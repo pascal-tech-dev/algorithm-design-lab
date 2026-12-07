@@ -1,16 +1,9 @@
-import importlib.util
-from pathlib import Path
-
 import pytest
 
-_path = Path(__file__).with_name("02-stable_matching.py")
-_spec = importlib.util.spec_from_file_location("stable_matching_02", _path)
-assert _spec is not None and _spec.loader is not None
-_mod = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_mod)
-
-is_stable_matching = _mod.is_stable_matching
-is_stable_matching_improved = _mod.is_stable_matching_improved
+from stable_matching.stable_matching import (
+    is_stable_matching,
+    is_stable_matching_improved,
+)
 
 STABLE_CHECKERS = pytest.mark.parametrize(
     "checker",

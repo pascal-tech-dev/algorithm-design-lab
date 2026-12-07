@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0001: Graph Fundamentals &amp; Representation</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0001 · Graphs Unit</p>
+    <h1>Graph Fundamentals &amp; Representation</h1>
+    <p class="subtitle">
+      Formalizing G = (V, E), why adjacency lists unlock O(|V| + |E|) algorithms, and building the reusable
+      <code>Graph</code> module in <code>src/graphs/</code>.
+    </p>
+    <nav class="doc-nav">
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+      <a href="../reference/graph-representations.html">Reference: Graph Representations</a>
+      <a href="./0002-bfs-and-shortest-paths.html">Lesson 0002: BFS &amp; Shortest Paths &rarr;</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        By the end of this short session, you will lock down the exact definitions behind every upcoming graph algorithm,
+        justify adjacency lists vs. adjacency matrices from the Handshaking Lemma, and pass a full <code>pytest</code>
+        suite for your own <code>Graph</code> implementation in <code>src/graphs/graph.py</code>.
+      </p>
+    </div>
+
+    <h2>1. What a Graph Actually Is</h2>
+    <p>
+      A <a href="../reference/glossary.html#graph">graph</a> <code>G = (V, E)</code> is nothing more than a finite set of
+      <strong>vertices</strong> <code>V</code> and a set of pairs of vertices <code>E</code> called <strong>edges</strong>.<a class="cite" href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">[1]</a>
+      Drawings with circles and lines are convenient visualizations, not the graph itself&mdash;the same graph can be drawn in
+      countless ways.
+    </p>
+    <p>
+      Throughout this course we default to <a href="../reference/glossary.html#simple-graph">simple graphs</a>: no self-loops
+      (<code>u &ne; v</code>) and no parallel duplicate edges.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">[2]</a>
+      That immediately bounds how many edges a graph on <code>n = |V|</code> vertices can possibly have:
+    </p>
+    <ul>
+      <li><strong>Undirected simple graph:</strong> edges are unordered pairs <code>{u, v}</code>, so <code>0 &le; |E| &le; n(n&minus;1)/2</code>.</li>
+      <li><strong>Directed simple graph:</strong> edges are ordered pairs <code>(u, v)</code>, so <code>0 &le; |E| &le; n(n&minus;1)</code> (both <code>(u, v)</code> and <code>(v, u)</code> may exist).</li>
+    </ul>
+
+    <div class="sidenote">
+      <strong>The Handshaking Lemma:</strong> Every undirected edge <code>{u, v}</code> touches two endpoints, so summing
+      <a href="../reference/glossary.html#degree">degrees</a> across all vertices counts every edge twice:
+      <code>&sum;<sub>v &isin; V</sub> deg(v) = 2|E|</code>. In a directed graph,
+      <code>&sum; deg<sup>+</sup>(v) = &sum; deg<sup>&minus;</sup>(v) = |E|</code>.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[3]</a>
+      Notice why this matters for algorithms: a loop over all vertices <code>u</code> and all neighbors <code>v &isin; Adj(u)</code>
+      looks like a nested loop, yet performs only <code>&Theta;(|V| + |E|)</code> work&mdash;not <code>&Theta;(|V|<sup>2</sup>)</code>.
+    </div>
+
+    <h2>2. Two Canonical Representations</h2>
+    <p>
+      In memory, almost every graph algorithm expects either an <strong>adjacency list</strong> (mapping each vertex
+      <code>u</code> to its collection of neighbors <code>Adj(u)</code>) or an <strong>adjacency matrix</strong>
+      (an <code>n &times; n</code> table <code>A</code> where <code>A[u][v] = 1</code> iff <code>(u, v) &isin; E</code>).<a class="cite" href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">[1]</a>
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 720 195" width="100%" role="img" aria-label="Same 4-vertex undirected graph shown as diagram, adjacency list, and adjacency matrix">
+        <!-- Left: Graph drawing -->
+        <text x="15" y="20" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">UNDIRECTED GRAPH G</text>
+        <line x1="65" y1="65" x2="155" y2="65" stroke="#111" stroke-width="1.6"/>
+        <line x1="65" y1="65" x2="65" y2="145" stroke="#111" stroke-width="1.6"/>
+        <line x1="155" y1="65" x2="65" y2="145" stroke="#111" stroke-width="1.6"/>
+        <circle cx="65" cy="65" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="1.8"/>
+        <circle cx="155" cy="65" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="1.8"/>
+        <circle cx="65" cy="145" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="1.8"/>
+        <circle cx="155" cy="145" r="16" fill="#fffff8" stroke="#7a1f1f" stroke-width="1.8"/>
+        <text x="65" y="70" text-anchor="middle" font-family="monospace" font-size="13">A</text>
+        <text x="155" y="70" text-anchor="middle" font-family="monospace" font-size="13">B</text>
+        <text x="65" y="150" text-anchor="middle" font-family="monospace" font-size="13">C</text>
+        <text x="155" y="150" text-anchor="middle" font-family="monospace" font-size="13">D</text>
+        <text x="15" y="182" font-family="sans-serif" font-size="11" fill="#55534b">n = 4, m = 3 (D is isolated)</text>
+
+        <!-- Middle: Adjacency List -->
+        <line x1="225" y1="15" x2="225" y2="180" stroke="#d8d5c8" stroke-width="1"/>
+        <text x="245" y="20" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">ADJACENCY LIST — &Theta;(V + E)</text>
+        <g font-family="monospace" font-size="13" fill="#111">
+          <text x="245" y="60">A : { B, C }</text>
+          <text x="245" y="88">B : { A, C }</text>
+          <text x="245" y="116">C : { A, B }</text>
+          <text x="245" y="144">D : { }</text>
+        </g>
+        <text x="245" y="182" font-family="sans-serif" font-size="11" fill="#55534b">&sum; deg(v) = 2+2+2+0 = 6 = 2m</text>
+
+        <!-- Right: Adjacency Matrix -->
+        <line x1="470" y1="15" x2="470" y2="180" stroke="#d8d5c8" stroke-width="1"/>
+        <text x="490" y="20" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">ADJACENCY MATRIX — &Theta;(V&sup2;)</text>
+        <g font-family="monospace" font-size="13" fill="#111">
+          <text x="525" y="48" fill="#55534b">A  B  C  D</text>
+          <text x="495" y="72"><tspan fill="#55534b">A </tspan> 0  1  1  0</text>
+          <text x="495" y="96"><tspan fill="#55534b">B </tspan> 1  0  1  0</text>
+          <text x="495" y="120"><tspan fill="#55534b">C </tspan> 1  1  0  0</text>
+          <text x="495" y="144"><tspan fill="#55534b">D </tspan> 0  0  0  0</text>
+        </g>
+        <text x="490" y="182" font-family="sans-serif" font-size="11" fill="#55534b">Symmetric; zero diagonal</text>
+      </svg>
+      <figcaption>
+        Notice vertex <code>D</code>: an isolated vertex still appears in <code>V</code> (with an empty neighbor set and an
+        all-zero row/column). See <a href="../reference/graph-representations.html">Graph Representations Reference</a> for
+        the full operation-cost table.
+      </figcaption>
+    </figure>
+
+    <p>
+      <strong>Why Python favors <code>dict[V, set[V]]</code>:</strong> Standard textbook adjacency lists use linked lists
+      (<code>O(1 + deg(u))</code> edge check). In Python, mapping each vertex to a <code>set</code> of neighbors keeps space
+      at <code>&Theta;(V + E)</code>, iterates neighbors in <code>&Theta;(1 + deg(u))</code>, prevents duplicate edges
+      automatically, and upgrades <code>has_edge(u, v)</code> to <code>O(1)</code> expected time.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">[2]</a>
+    </p>
+
+    <h2>3. Quick Retrieval Check</h2>
+    <p>Answer from memory before looking back at the reference sheet.</p>
+
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "In a simple undirected graph with n vertices and m edges, what equals the sum of all vertex degrees?",
+          "options": [
+            "One half the edge count",
+            "Equal to the edge count",
+            "Two times the edge count",
+            "Square of the node count"
+          ],
+          "answer": 2,
+          "explanation": "By the Handshaking Lemma, every undirected edge {u, v} contributes 1 to deg(u) and 1 to deg(v), so &sum; deg(v) = 2|E|."
+        },
+        {
+          "prompt": "A sparse road network has 100,000 intersections and 300,000 roads. Why does an adjacency list beat an adjacency matrix here?",
+          "options": [
+            "Space stays linear in nodes and edges",
+            "Matrix checks take linear time per edge",
+            "Lists prevent self loops in every graph",
+            "Matrix forms fail on simple sparse maps"
+          ],
+          "answer": 0,
+          "explanation": "An adjacency matrix needs 10^10 entries (&Theta;(V^2)), whereas an adjacency list stores only &Theta;(V + E) entries (~7 &times; 10^5)."
+        },
+        {
+          "prompt": "With a standard list-backed adjacency list, what is the worst-case time to list all out-neighbors of vertex u?",
+          "options": [
+            "Theta of all graph edges",
+            "Theta of all graph nodes",
+            "Theta of fixed unit time",
+            "Theta of one plus degree"
+          ],
+          "answer": 3,
+          "explanation": "You scan only u&rsquo;s neighbor list: &Theta;(1 + deg(u)). The +1 covers the deg(u) = 0 case."
+        },
+        {
+          "prompt": "In a simple directed graph, which statement about its adjacency matrix A is always true?",
+          "options": [
+            "Every matrix row equals its column",
+            "Every main diagonal entry is zero",
+            "Total matrix entry sum stays even",
+            "Every single row contains one edge"
+          ],
+          "answer": 1,
+          "explanation": "Simple graphs forbid self-loops (u, u), so A[u][u] = 0 for every vertex u. Directed matrices need not be symmetric and can have odd |E| or sink rows of all zeros."
+        }
+      ]'
+    ></div>
+
+    <h2>4. Hands-On Coding Lab (<code>src/graphs/</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Build the Foundation for Lessons 2&ndash;6</p>
+      <p>
+        I scaffolded an interface stub in <code>src/graphs/graph.py</code> and a failing test suite in
+        <code>tests/graphs/test_graph_representation.py</code>. Implement every method from scratch:
+      </p>
+      <ol>
+        <li><code>Graph</code> (supporting both <code>directed=False</code> and <code>directed=True</code>): <code>add_vertex</code>, <code>add_edge</code> (rejecting self-loops with <code>ValueError</code>, idempotent on duplicates), <code>has_edge</code>, <code>neighbors</code>, <code>vertices</code>, <code>vertex_count</code> / <code>__len__</code>, <code>edge_count</code>, <code>out_degree</code>, <code>in_degree</code>, <code>degree</code>, and <code>transpose</code>.</li>
+        <li><code>to_adjacency_matrix(graph, order)</code> and <code>from_adjacency_matrix(matrix, vertices, directed=...)</code>.</li>
+      </ol>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/graphs/test_graph_representation.py
+uv run ruff check src/graphs tests/graphs</code></pre>
+      <p style="margin-bottom:0;">
+        Once all tests are green, tell me in chat&mdash;I will review your implementation, discuss any subtle design trade-offs
+        (like <code>in_degree</code> complexity or neighbor ordering), record what you mastered, and unlock Lesson 0002 (BFS &amp; Unweighted Shortest Paths).
+      </p>
+    </div>
+
+    <h2>5. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read <strong>Jeff Erickson, <em>Algorithms</em>, Chapter 5: Basic Graph Algorithms, &sect;&sect;5.2 &amp; 5.4</strong>
+        (<a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">free PDF</a>).
+        It is concise, sharp on exact vocabulary, and gives the canonical comparison table between linked-list adjacency lists,
+        hash-backed adjacency lists, and adjacency matrices.
+        Pair with <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos Ch. 3 slides (&sect;3.1)</a>
+        for the tree characterization theorem.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        Stuck on an edge case, unsure why a test expects a certain exception, or want to debate adjacency-set vs. adjacency-list
+        internals? Ask me directly in chat anytime&mdash;I am here to unpack anything that feels fuzzy before we move to BFS.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">Erickson, Ch. 5</a> ·
+    [2] <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 Lec. 9</a> ·
+    [3] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos Ch. 3 slides</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -7,12 +7,22 @@
     "runArgs": [
         "--name=algorithm-design-lab"
       ],
+    "features": {
+      "ghcr.io/devcontainers/features/node:1": {
+        "version": "lts"
+      }
+    },
+    "postCreateCommand": "uv sync",
     "customizations": {
       "vscode": {
+        "settings": {
+          "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python"
+        },
         "extensions": [
           "ms-python.python",
           "ms-python.vscode-pylance",
-          "charliermarsh.ruff"
+          "charliermarsh.ruff",
+          "tamasfe.even-better-toml"
         ]
       }
     }
