@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0004: Depth-First Search &amp; Edge Classification</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0004 · Graphs Unit</p>
+    <h1>Depth-First Search &amp; Edge Classification</h1>
+    <p class="subtitle">
+      Entry and exit clocks, the four directed edge classes, and why an undirected search keeps only tree and back edges.
+    </p>
+    <nav class="doc-nav">
+      <a href="./0003-components-and-bipartite.html">&larr; Lesson 0003</a>
+      <a href="../reference/dfs.html">Reference: DFS</a>
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Implement <a href="../reference/glossary.html#full-dfs">Full-DFS</a> with
+        <a href="../reference/glossary.html#active-interval">pre/post clocks</a>, classify every edge as
+        <a href="../reference/glossary.html#tree-edge">tree</a>,
+        <a href="../reference/glossary.html#back-edge">back</a>,
+        <a href="../reference/glossary.html#forward-edge">forward</a>, or
+        <a href="../reference/glossary.html#cross-edge">cross</a>,
+        and detect a cycle from a back edge &mdash; still in <code>O(|V| + |E|)</code>.
+      </p>
+    </div>
+
+    <h2>1. Three States, Not One Bit</h2>
+    <p>
+      BFS needed a single “already seen” mark because a FIFO queue has no ancestry.
+      <a href="../reference/glossary.html#dfs">Depth-first search</a> is the same traversal with a stack:
+      follow one edge as far as it goes, then backtrack.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+      The stack is the recursion itself. While a call is on that stack the vertex is
+      <a href="../reference/glossary.html#vertex-state">active</a>; after the call returns it is <strong>finished</strong>.
+      Those two conditions are different edges. A Boolean visited set collapses them, and then a back edge and a cross edge look identical.
+    </p>
+    <p>
+      DFS answers reachability, not distance. The parent pointers are a traversal tree, not the shortest-path tree from
+      <a href="./0002-bfs-and-shortest-paths.html">Lesson 0002</a>.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">[2]</a>
+      To cover the whole graph, reuse the seed sweep from
+      <a href="./0003-components-and-bipartite.html">Lesson 0003</a>:
+      start a search at every still-new vertex. MIT calls that <strong>Full-DFS</strong>.
+      Each vertex is entered once and each adjacency is scanned a constant number of times, so the sweep is
+      <code>O(|V| + |E|)</code>.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">[2]</a>
+    </p>
+
+    <h2>2. Clocks and the Parenthesis Property</h2>
+    <p>
+      Keep a global clock, starting at 0. When the search <em>enters</em> <code>v</code>, set
+      <code>pre[v]</code> to the clock and increment. When the search <em>leaves</em> <code>v</code>, set
+      <code>post[v]</code> and increment again. Push and pop each get a stamp, so the
+      <code>2|V|</code> numbers <code>{0, …, 2|V|&minus;1}</code> are used once each, and
+      <code>pre[v] &lt; post[v]</code>.
+      Erickson’s figures tick the clock <em>before</em> writing the stamp, so his numbers start at 1.
+      Nesting is the same either way; this lab uses the 0-based clock above.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+    </p>
+    <p>
+      Because stamps are push and pop times, the interval <code>[pre[u], post[u]]</code> and the interval
+      <code>[pre[v], post[v]]</code> are either nested or disjoint. They never partially overlap.
+      <code>u</code> is a proper ancestor of <code>v</code> in the
+      <a href="../reference/glossary.html#dfs-forest">DFS forest</a> exactly when
+      <code>pre[u] &lt; pre[v] &lt; post[v] &lt; post[u]</code>
+      (Erickson, Lemma 6.1). The active vertices are exactly the current root-to-leaf path on the stack.
+    </p>
+    <div class="sidenote">
+      <code>finish</code>, the vertices in increasing <code>post</code> order, is the raw material for topological sort.
+      That argument waits for Lesson 0005. This lesson stops once the clocks are correct and the edges are classified.
+    </div>
+
+    <h2>3. Four Classes on a Directed Edge</h2>
+    <p>
+      Classify the directed edge <code>u &rarr; v</code> by the state of <code>v</code> at the moment <code>u</code> examines it.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>State of v</th>
+          <th>Class</th>
+          <th>What the clocks say</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>new</td>
+          <td>tree</td>
+          <td><code>parent[v] = u</code>, and <code>u</code>’s interval contains <code>v</code>’s</td>
+        </tr>
+        <tr>
+          <td>active</td>
+          <td>back</td>
+          <td><code>v</code>’s interval contains <code>u</code>’s. <code>v</code> is an ancestor of <code>u</code></td>
+        </tr>
+        <tr>
+          <td>finished descendant</td>
+          <td>forward</td>
+          <td>same nesting as a tree edge, but <code>parent[v] &ne; u</code></td>
+        </tr>
+        <tr>
+          <td>finished, not a descendant</td>
+          <td>cross</td>
+          <td><code>post[v] &lt; pre[u]</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The fourth pattern, <code>post[u] &lt; pre[v]</code>, cannot occur. If <code>v</code> were still new when
+      <code>u</code> examined the edge, the search would enter <code>v</code> before <code>u</code> finished.
+    </p>
+    <p>
+      A back edge is a directed cycle: the stack is already a path from the active ancestor <code>v</code> down to <code>u</code>,
+      and the edge returns to <code>v</code>.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+      MIT’s form of the same fact: on any directed cycle, the first vertex of the cycle to be entered is still active
+      when the cycle edge back into it is examined.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">[2]</a>
+      So a digraph has a cycle if and only if Full-DFS records a back edge, in every scan order.
+    </p>
+    <p>
+      Which <em>non-cycle</em> edge is tree, forward, or cross <em>does</em> depend on scan order.
+      The figure below fixes one order: the search starts at <code>s</code>, scans neighbors of <code>s</code> as
+      <code>u</code>, <code>v</code>, <code>w</code>, and scans neighbors of <code>v</code> as <code>t</code>, <code>u</code>.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 680 210" width="100%" role="img" aria-label="Directed DFS example with one tree, back, forward, and cross edge">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="context-stroke"/>
+          </marker>
+        </defs>
+        <line x1="78" y1="100" x2="184" y2="62" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="232" y1="52" x2="344" y2="52" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="390" y1="64" x2="512" y2="104" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="78" y1="124" x2="186" y2="164" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <path d="M 74 88 Q 210 4 346 38" fill="none" stroke="#1f5c3a" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+        <path d="M 344 36 Q 288 8 232 36" fill="none" stroke="#7a1f1f" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+        <line x1="214" y1="176" x2="514" y2="128" stroke="#55534b" stroke-width="1.6" stroke-dasharray="1.5 4" marker-end="url(#arr)"/>
+
+        <circle cx="60" cy="112" r="18" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="200" cy="52" r="18" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="372" cy="52" r="18" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="530" cy="112" r="18" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <circle cx="200" cy="176" r="18" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <g font-family="monospace" font-size="14" text-anchor="middle" fill="#111">
+          <text x="60" y="117">s</text>
+          <text x="200" y="57">u</text>
+          <text x="372" y="57">v</text>
+          <text x="530" y="117">t</text>
+          <text x="200" y="181">w</text>
+        </g>
+      </svg>
+      <figcaption>
+        One Full-DFS of a small digraph. Solid arrows are tree edges. The green arc <code>s&rarr;v</code> is forward,
+        the red arc <code>v&rarr;u</code> is back, and the gray dotted arrow <code>w&rarr;t</code> is cross.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <svg viewBox="0 0 640 168" width="100%" role="img" aria-label="Active intervals for s, u, v, t, and w">
+        <g font-family="sans-serif" font-size="11" fill="#55534b" text-anchor="middle">
+          <text x="78" y="16">0</text>
+          <text x="134" y="16">1</text>
+          <text x="190" y="16">2</text>
+          <text x="246" y="16">3</text>
+          <text x="302" y="16">4</text>
+          <text x="358" y="16">5</text>
+          <text x="414" y="16">6</text>
+          <text x="470" y="16">7</text>
+          <text x="526" y="16">8</text>
+          <text x="582" y="16">9</text>
+        </g>
+        <g font-family="monospace" font-size="13" fill="#111">
+          <text x="8" y="40">s</text>
+          <text x="8" y="66">u</text>
+          <text x="8" y="92">v</text>
+          <text x="8" y="118">t</text>
+          <text x="8" y="144">w</text>
+        </g>
+        <g fill="none" stroke="#111" stroke-width="1.6">
+          <rect x="78" y="28" width="504" height="14"/>
+          <rect x="134" y="54" width="280" height="14"/>
+          <rect x="190" y="80" width="168" height="14"/>
+          <rect x="246" y="106" width="56" height="14"/>
+          <rect x="470" y="132" width="56" height="14"/>
+        </g>
+      </svg>
+      <figcaption>
+        Active intervals for that same search. <code>t</code> sits inside <code>v</code> inside <code>u</code> inside <code>s</code>.
+        <code>w</code> sits inside <code>s</code> and is disjoint from <code>u</code>, <code>v</code>, and <code>t</code>,
+        which is why <code>w&rarr;t</code> is cross rather than forward.
+      </figcaption>
+    </figure>
+
+    <h2>4. Undirected Graphs Keep Two Classes</h2>
+    <p>
+      On an undirected graph, Full-DFS produces only tree edges and back edges.
+      Forward and cross edges do not occur.<a class="cite" href="https://cp-algorithms.com/graph/depth-first-search.html">[3]</a>
+      Each undirected edge should be classified once, on the first look:
+    </p>
+    <ul>
+      <li>The far end is new: tree edge. Recurse.</li>
+      <li>The far end is active and is not <code>parent[u]</code>: back edge. That is a cycle.</li>
+      <li>The far end is <code>parent[u]</code>: this is the tree edge you just walked, seen from the child. Skip it.</li>
+      <li>The far end is finished: you are seeing an edge that was already classified from the other end. Skip it. Do not call it forward.</li>
+    </ul>
+    <p>
+      On triangle <code>A&mdash;B&mdash;C</code>, suppose the search enters <code>A</code>, then <code>B</code>, then <code>C</code>.
+      The edge <code>C&mdash;A</code> finds <code>A</code> still active: one back edge.
+      When control returns to <code>A</code>, neighbor <code>C</code> is finished. That is the same undirected edge.
+      Ignore it. Labeling it forward counts one edge twice and invents a class undirected DFS does not have.
+    </p>
+    <p>
+      The parent skip is only for undirected graphs. In a digraph, <code>u&rarr;v</code> and <code>v&rarr;u</code> are two edges,
+      and the return is a real back edge (a 2-cycle). Skipping it hides the cycle.
+    </p>
+
+    <h2>5. Quick Retrieval Check</h2>
+    <p>Answer from the clocks, before you open the reference sheet.</p>
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "DFS is examining directed edge u to v, and v is still active. Which class is that edge?",
+          "options": [
+            "Forward edge into a finished descendant",
+            "Back edge reaching some living ancestor",
+            "Cross edge into another finished vertex",
+            "Tree edge reaching some newcomer vertex"
+          ],
+          "answer": 1,
+          "explanation": "Erickson: an active head is still on the recursion stack, so it is an ancestor of the tail. The edge is a back edge and closes a directed cycle."
+        },
+        {
+          "prompt": "Which condition means u is a proper ancestor of v in the DFS forest?",
+          "options": [
+            "u starts and finishes inside v timeframe",
+            "two intervals lie disjoint and none nest",
+            "v starts and finishes inside u timeframe",
+            "u finishes entirely before v even starts"
+          ],
+          "answer": 2,
+          "explanation": "Lemma 6.1: u is an ancestor of v exactly when the active interval of u contains the active interval of v. Containment the other way means v is an ancestor of u."
+        },
+        {
+          "prompt": "Which edge classes can DFS produce in an undirected graph?",
+          "options": [
+            "Spanning tree edges and back",
+            "Forward edges and also cross",
+            "Every back edge plus forward",
+            "Extra cross edges plus trees"
+          ],
+          "answer": 0,
+          "explanation": "CP-Algorithms: an undirected edge is classified once. The first look finds the far end new (tree) or active (back). Forward and cross edges show up only in directed graphs."
+        },
+        {
+          "prompt": "For a directed edge from u to v, which active-interval pattern is impossible?",
+          "options": [
+            "v entirely contains whole interval of u",
+            "u entirely contains whole interval of v",
+            "v finishes before u even starts running",
+            "u finishes before v even starts running"
+          ],
+          "answer": 3,
+          "explanation": "Erickson: u finishing before v starts cannot happen on an edge u to v. If v were still new, the search would enter v before u finished."
+        }
+      ]'
+    ></div>
+
+    <h2>6. Hands-On Coding Lab (<code>src/graphs/dfs.py</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Clocks, Classes, Cycles</p>
+      <p>
+        Scaffolded in <code>src/graphs/dfs.py</code>. Tests are in <code>tests/graphs/test_dfs.py</code>.
+        The printable template is the <a href="../reference/dfs.html">DFS reference</a>.
+      </p>
+      <ol>
+        <li><code>dfs(graph) -&gt; DFSResult[V]</code> &mdash; Full-DFS on a directed or undirected graph. Fill <code>pre</code>, <code>post</code>, <code>parents</code>, <code>discovery</code>, <code>finish</code>, and <code>edges</code> as specified in the docstring. Clock is 0-based. Undirected edges are only tree or back, recorded once.</li>
+        <li><code>has_cycle(graph) -&gt; bool</code> &mdash; True exactly when that classification contains a back edge.</li>
+      </ol>
+      <p>
+        Iterate <code>graph.vertices()</code> and <code>graph.neighbors(u)</code> directly.
+        One test pins that order so it can check the figure edge by edge.
+        Sorting, or copying the neighbors into a <code>set</code> before the loop, scrambles that test.
+        Every other test checks invariants that hold for any scan order.
+      </p>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/graphs/test_dfs.py
+uv run ruff check src/graphs tests/graphs</code></pre>
+      <p style="margin-bottom:0;">
+        When both are green, say so here. Next is Lesson 0005: DAGs and topological sort, which reads the finish order you just computed.
+      </p>
+    </div>
+
+    <h2>7. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read <strong>Jeff Erickson, <em>Algorithms</em>, Chapter 6, §6.1–6.2</strong>
+        (<a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">PDF</a>):
+        pre/post numbering, the four edge classes, and cycle detection.
+        Skim <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lecture 10</a>
+        for the ancestor argument on a directed cycle, and
+        <a href="https://cp-algorithms.com/graph/depth-first-search.html">CP-Algorithms: Depth First Search</a>
+        for the undirected “tree or back only” proof.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        Unsure why <code>post[u] &lt; pre[v]</code> is impossible, why the undirected second look is not a forward edge,
+        or how an explicit stack replaces the recursion? Ask in chat.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">Erickson, Ch. 6</a> ·
+    [2] <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lec. 10</a> ·
+    [3] <a href="https://cp-algorithms.com/graph/depth-first-search.html">CP-Algorithms: DFS</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Depth-First Search</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>Depth-First Search &amp; Edge Classification</h1>
+    <p class="subtitle">Clocks, the four directed classes, the undirected collapse, and cycle detection. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0004-dfs-and-edge-classification.html">Lesson 0004: DFS &amp; Edge Classification</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+      <a href="./bfs.html">Reference: BFS</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Full-DFS Template</h2>
+    <p>
+      Clock starts at 0. Assign, then increment, on both entry and exit.
+      Scan <code>graph.vertices()</code> and <code>graph.neighbors(u)</code> in the order they yield.
+    </p>
+    <pre><code>def dfs(graph):
+    pre, post, parents, edges = {}, {}, {}, {}
+    clock = 0
+
+    def visit(u):
+        nonlocal clock
+        pre[u] = clock
+        clock += 1
+        for v in graph.neighbors(u):
+            if not graph.directed and parents[u] == v:
+                continue
+            if v not in pre:                 # new
+                parents[v] = u
+                edges[(u, v)] = EdgeKind.TREE
+                visit(v)
+            elif v not in post:              # active
+                edges[(u, v)] = EdgeKind.BACK
+            elif graph.directed:             # finished
+                if pre[u] &lt; pre[v]:
+                    edges[(u, v)] = EdgeKind.FORWARD
+                else:
+                    edges[(u, v)] = EdgeKind.CROSS
+            # undirected + finished: already classified
+        post[u] = clock
+        clock += 1
+
+    for seed in graph.vertices():
+        if seed not in pre:
+            parents[seed] = None
+            visit(seed)
+
+    discovery = tuple(sorted(pre, key=pre.get))
+    finish = tuple(sorted(post, key=post.get))
+    return pre, post, parents, discovery, finish, edges
+
+def has_cycle(graph):
+    return any(kind == EdgeKind.BACK for kind in dfs(graph).edges.values())</code></pre>
+
+    <h2>Directed Classification</h2>
+    <p>Decide when <code>u</code> examines <code>u &rarr; v</code>. Erickson, Ch. 6 §6.1.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>State of v</th>
+          <th>Class</th>
+          <th>Interval test</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>new</td>
+          <td>tree</td>
+          <td><code>parent[v] = u</code> and <code>pre[u] &lt; pre[v] &lt; post[v] &lt; post[u]</code></td>
+        </tr>
+        <tr>
+          <td>active</td>
+          <td>back</td>
+          <td><code>pre[v] &lt; pre[u] &lt; post[u] &lt; post[v]</code></td>
+        </tr>
+        <tr>
+          <td>finished descendant</td>
+          <td>forward</td>
+          <td>same nesting as tree, but <code>parent[v] &ne; u</code></td>
+        </tr>
+        <tr>
+          <td>finished, not a descendant</td>
+          <td>cross</td>
+          <td><code>post[v] &lt; pre[u]</code></td>
+        </tr>
+        <tr>
+          <td>impossible</td>
+          <td>&mdash;</td>
+          <td><code>post[u] &lt; pre[v]</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Undirected Rules</h2>
+    <ul>
+      <li>Classify each undirected edge once. Record the direction of the first look.</li>
+      <li>Skip <code>v == parents[u]</code>. That is the tree edge, seen from the child.</li>
+      <li>New far end: tree. Active non-parent: back. Finished far end: already classified; skip.</li>
+      <li>Only tree and back remain. Forward and cross are directed-only.</li>
+      <li>Do <em>not</em> skip <code>parents[u]</code> in a digraph. <code>u &rarr; v</code> and <code>v &rarr; u</code> are a 2-cycle.</li>
+    </ul>
+
+    <h2>Cycle</h2>
+    <ul>
+      <li>A back edge closes a cycle: the active vertices are a path from the ancestor down to the tail.</li>
+      <li>A directed graph has a directed cycle iff every Full-DFS records a back edge. Scan order does not matter for this yes/no.</li>
+      <li>An undirected graph has a cycle iff a back edge to a non-parent is recorded.</li>
+      <li>Tree, forward, and cross labels of acyclic edges <em>do</em> depend on seed order and neighbor order.</li>
+    </ul>
+
+    <h2>Complexity (Adjacency Lists)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Bound</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Time</strong></td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td>Each vertex is entered once. Each directed edge is scanned once; each undirected edge is seen at most twice.</td>
+        </tr>
+        <tr>
+          <td><strong>Extra space</strong></td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td>Clocks and parents are <code>O(|V|)</code>. The edge map is <code>O(|E|)</code>. Recursion depth is at most <code>|V|</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Ancestor query</strong></td>
+          <td><code>O(1)</code></td>
+          <td>After the clocks exist: <code>u</code> ancestors <code>v</code> iff <code>pre[u] &lt; pre[v] &lt; post[v] &lt; post[u]</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Bugs That Fail the Tests</h2>
+    <ul>
+      <li><strong>One visited bit.</strong> Active and finished become the same state, so back and cross cannot be told apart.</li>
+      <li><strong>Parent skip on a digraph.</strong> A 2-cycle disappears.</li>
+      <li><strong>No parent skip on an undirected graph.</strong> Every tree edge is also reported as a back edge, and a tree looks cyclic.</li>
+      <li><strong>Second undirected look labeled forward.</strong> One edge is stored twice, and a class appears that undirected DFS does not have.</li>
+      <li><strong>Clock ticks only on entry.</strong> The <code>2|V|</code> stamps are no longer <code>{0, …, 2|V|&minus;1}</code>, and intervals can tie.</li>
+      <li><strong>Sorting neighbors.</strong> The figure test pins iteration order. Sort nothing.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">Erickson, Ch. 6 §6.1–6.2</a> ·
+    <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lec. 10</a> ·
+    <a href="https://cp-algorithms.com/graph/depth-first-search.html">CP-Algorithms: DFS</a>
+  </footer>
+</body>
+</html>

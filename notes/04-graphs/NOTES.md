@@ -19,3 +19,7 @@
 6. **Lesson 0006 — Strongly Connected Components** (*Strongly Connected Components*) → Transpose graph, Kosaraju's two-pass DFS, condensation DAG.
 
 *(Learner noted they may add more topics later.)*
+
+## Status
+- Lessons 0001–0003 are implemented. The graphs suite was green (36 tests) before Lesson 0004.
+- Lesson 0004 is the active exercise: `src/graphs/dfs.py` is scaffolded and `tests/graphs/test_dfs.py` is the feedback loop. Do not re-teach representation, BFS, components, or bipartiteness.

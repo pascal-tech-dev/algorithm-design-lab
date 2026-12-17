@@ -15,9 +15,11 @@
       <a href="../lessons/0001-graph-fundamentals-and-representation.html">Lesson 0001: Fundamentals &amp; Representation</a>
       <a href="../lessons/0002-bfs-and-shortest-paths.html">Lesson 0002: BFS &amp; Shortest Paths</a>
       <a href="../lessons/0003-components-and-bipartite.html">Lesson 0003: Components &amp; Bipartite</a>
+      <a href="../lessons/0004-dfs-and-edge-classification.html">Lesson 0004: DFS &amp; Edge Classification</a>
       <a href="./graph-representations.html">Reference: Graph Representations</a>
       <a href="./bfs.html">Reference: BFS</a>
       <a href="./components-bipartite.html">Reference: Components &amp; Bipartite</a>
+      <a href="./dfs.html">Reference: DFS</a>
     </nav>
   </header>
 
@@ -25,8 +27,8 @@
     <p>
       Definitions follow
       <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos (Ch. 3)</a>,
-      <a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">Erickson (Ch. 5)</a>, and
-      <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 (Lec. 9)</a>.
+      <a href="http://jeffe.web.engr.illinois.edu/teaching/algorithms/book/05-graphs.pdf">Erickson (Ch. 5–6)</a>, and
+      <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec9/">MIT 6.006 (Lec. 9–10)</a>.
       Every lesson in this course adheres to the distinctions below.
     </p>
 
@@ -167,6 +169,69 @@
       <dd>
         A cycle whose length (edge count) is odd. An undirected graph is bipartite if and only if it contains
         <em>no</em> odd cycle.
+      </dd>
+    </dl>
+
+    <h2>Depth-First Search</h2>
+    <dl class="glossary">
+      <dt id="dfs">Depth-First Search (DFS) &amp; <span id="full-dfs">Full-DFS</span></dt>
+      <dd>
+        Traversal that follows one outgoing edge as far as it will go, then backtracks.
+        It is whatever-first search with a stack, written as recursion.
+        The parent pointers are a reachability tree, not a shortest-path tree.
+        <strong>Full-DFS</strong> repeats the search from every still-new seed and runs in
+        <code>O(|V| + |E|)</code>.
+      </dd>
+
+      <dt id="vertex-state">Vertex State: New, Active, Finished</dt>
+      <dd>
+        A vertex is <strong>new</strong> before DFS enters it, <strong>active</strong> after entry and before exit
+        (it sits on the recursion stack), and <strong>finished</strong> after exit.
+        The active vertices always form a directed path.
+      </dd>
+
+      <dt id="active-interval">Active Interval, pre[v] and post[v]</dt>
+      <dd>
+        <code>pre[v]</code> is the clock when DFS enters <code>v</code>; <code>post[v]</code> is the clock when DFS leaves <code>v</code>.
+        Any two intervals are nested or disjoint.
+        <code>u</code> is a proper ancestor of <code>v</code> in the DFS forest exactly when
+        <code>pre[u] &lt; pre[v] &lt; post[v] &lt; post[u]</code>.
+        This lab’s clock starts at 0 and assigns a stamp before incrementing, so the stamps are
+        <code>{0, …, 2|V|&minus;1}</code>.
+      </dd>
+
+      <dt id="dfs-forest">DFS Forest</dt>
+      <dd>
+        The parent pointers produced by Full-DFS, one tree per seed that actually starts a search.
+        In an undirected graph there is one tree per connected component and it spans that component.
+        In a directed graph the number of trees depends on seed order.
+      </dd>
+
+      <dt id="tree-edge">Tree Edge</dt>
+      <dd>
+        Edge <code>u &rarr; v</code> examined while <code>v</code> is new. DFS recurses on <code>v</code> and sets
+        <code>parent[v] = u</code>. The tree edges are exactly the edges of the DFS forest.
+      </dd>
+
+      <dt id="back-edge">Back Edge</dt>
+      <dd>
+        Edge <code>u &rarr; v</code> examined while <code>v</code> is active, so <code>v</code> is an ancestor of <code>u</code>.
+        The edge closes a directed cycle. In an undirected graph the step back to <code>parent[u]</code> is the
+        second look at a tree edge and is not recorded as a back edge.
+      </dd>
+
+      <dt id="forward-edge">Forward Edge</dt>
+      <dd>
+        Directed edge <code>u &rarr; v</code> examined while <code>v</code> is a finished proper descendant of <code>u</code>
+        (<code>pre[u] &lt; pre[v] &lt; post[v] &lt; post[u]</code> and <code>parent[v] &ne; u</code>).
+        Forward edges do not occur in undirected graphs.
+      </dd>
+
+      <dt id="cross-edge">Cross Edge</dt>
+      <dd>
+        Directed edge <code>u &rarr; v</code> examined while <code>v</code> is finished and is not a descendant of <code>u</code>,
+        so <code>post[v] &lt; pre[u]</code>. The opposite order, <code>post[u] &lt; pre[v]</code>, cannot occur for any edge.
+        Cross edges do not occur in undirected graphs.
       </dd>
     </dl>
   </main>
