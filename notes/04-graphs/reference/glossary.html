@@ -16,10 +16,14 @@
       <a href="../lessons/0002-bfs-and-shortest-paths.html">Lesson 0002: BFS &amp; Shortest Paths</a>
       <a href="../lessons/0003-components-and-bipartite.html">Lesson 0003: Components &amp; Bipartite</a>
       <a href="../lessons/0004-dfs-and-edge-classification.html">Lesson 0004: DFS &amp; Edge Classification</a>
+      <a href="../lessons/0005-dags-and-topological-sort.html">Lesson 0005: DAGs &amp; Topological Sort</a>
+      <a href="../lessons/0006-strongly-connected-components.html">Lesson 0006: Strongly Connected Components</a>
       <a href="./graph-representations.html">Reference: Graph Representations</a>
       <a href="./bfs.html">Reference: BFS</a>
       <a href="./components-bipartite.html">Reference: Components &amp; Bipartite</a>
       <a href="./dfs.html">Reference: DFS</a>
+      <a href="./topological-sort.html">Reference: Topological Sort</a>
+      <a href="./scc.html">Reference: SCC</a>
     </nav>
   </header>
 
@@ -232,6 +236,75 @@
         Directed edge <code>u &rarr; v</code> examined while <code>v</code> is finished and is not a descendant of <code>u</code>,
         so <code>post[v] &lt; pre[u]</code>. The opposite order, <code>post[u] &lt; pre[v]</code>, cannot occur for any edge.
         Cross edges do not occur in undirected graphs.
+      </dd>
+    </dl>
+
+    <h2>DAGs and Topological Order</h2>
+    <dl class="glossary">
+      <dt id="topological-order">Topological Order</dt>
+      <dd>
+        An ordering of the vertices of a directed graph as <code>v<sub>1</sub>, …, v<sub>n</sub></code>
+        such that every edge <code>(v<sub>i</sub>, v<sub>j</sub>)</code> has <code>i &lt; j</code>.
+        Drawn on a line, every edge points from left to right.
+        A directed graph has a topological order exactly when it is a <a href="#dag">DAG</a>.
+      </dd>
+
+      <dt id="source-sink">Source and Sink</dt>
+      <dd>
+        A <strong>source</strong> is a vertex of in-degree 0. A <strong>sink</strong> is a vertex of out-degree 0.
+        An isolated vertex is both. Every nonempty DAG has at least one source and at least one sink.
+      </dd>
+
+      <dt id="reverse-postorder">Reverse Postorder</dt>
+      <dd>
+        The reversal of Full-DFS finish order, the vertices in decreasing <code>post</code>.
+        On a DAG, <code>u.post &gt; v.post</code> for every edge <code>u &rarr; v</code>,
+        so reverse postorder is a <a href="#topological-order">topological order</a>.
+        In this lab that sequence is <code>tuple(reversed(dfs(graph).finish))</code>.
+      </dd>
+
+      <dt id="kahns-algorithm">Kahn’s Algorithm</dt>
+      <dd>
+        Compute each remaining in-degree, then repeatedly append a <a href="#source-sink">source</a>
+        and decrement its successors. A successor whose count hits 0 is a new source.
+        If a vertex remains when no source remains, the digraph is not a DAG.
+        This lab keeps the sources in a FIFO queue, in <code>vertices()</code> and <code>neighbors()</code> order.
+        One adjacency pass makes the algorithm <code>O(|V| + |E|)</code>.
+      </dd>
+    </dl>
+
+    <h2>Strong Connectivity</h2>
+    <dl class="glossary">
+      <dt id="strongly-connected">Strongly Connected</dt>
+      <dd>
+        Vertices <code>u</code> and <code>v</code> are strongly connected when each can reach the other.
+        A digraph is strongly connected when every pair of vertices is.
+        Equivalently, for any vertex <code>s</code>, every vertex is reachable from <code>s</code>
+        and <code>s</code> is reachable from every vertex.
+      </dd>
+
+      <dt id="strong-component">Strongly Connected Component</dt>
+      <dd>
+        A maximal set of mutually reachable vertices. The strong components partition <code>V</code>.
+        A digraph is a DAG exactly when every strong component is a single vertex.
+        It is strongly connected exactly when it has one strong component.
+      </dd>
+
+      <dt id="condensation">Condensation</dt>
+      <dd>
+        The digraph with one vertex per strong component, and an edge from component
+        <code>A</code> to component <code>B</code> when <code>A &ne; B</code> and some edge runs from a vertex of
+        <code>A</code> to a vertex of <code>B</code>. Parallel edges collapse. The condensation is always a DAG.
+        Also called the strong component graph.
+      </dd>
+
+      <dt id="kosaraju">Kosaraju’s Algorithm</dt>
+      <dd>
+        Two depth-first searches. This lab searches <code>G</code> first and records finish order,
+        then searches the transpose with seeds in reverse finish order.
+        Each search of the second pass reaches exactly one strong component,
+        and the components appear in a topological order of the condensation.
+        Both passes together are <code>O(|V| + |E|)</code>.
       </dd>
     </dl>
   </main>

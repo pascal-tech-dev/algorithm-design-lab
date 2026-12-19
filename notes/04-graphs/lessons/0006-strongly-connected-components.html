@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0006: Strongly Connected Components</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0006 · Graphs Unit</p>
+    <h1>Strongly Connected Components</h1>
+    <p class="subtitle">
+      Mutual reachability partitions a digraph. Kosaraju finds that partition with two searches,
+      and the components collapse into a DAG.
+    </p>
+    <nav class="doc-nav">
+      <a href="./0005-dags-and-topological-sort.html">&larr; Lesson 0005</a>
+      <a href="../reference/scc.html">Reference: SCC</a>
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Partition a digraph into
+        <a href="../reference/glossary.html#strong-component">strongly connected components</a>
+        with <a href="../reference/glossary.html#kosaraju">Kosaraju’s algorithm</a>,
+        then build the <a href="../reference/glossary.html#condensation">condensation</a>.
+        Both are <code>O(|V| + |E|)</code>. The condensation is a DAG, so
+        <a href="./0005-dags-and-topological-sort.html">Lesson 0005</a> can order it.
+      </p>
+    </div>
+
+    <h2>1. Reachable Both Ways</h2>
+    <p>
+      In a digraph, <code>u</code> can reach <code>v</code> and still be unable to get back.
+      Vertices <code>u</code> and <code>v</code> are <a href="../reference/glossary.html#strongly-connected">strongly connected</a>
+      when each can reach the other. A digraph is strongly connected when every pair is.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+      Kleinberg &amp; Tardos give the one-vertex test: pick any <code>s</code>; the digraph is strongly connected
+      exactly when every vertex is reachable from <code>s</code> and <code>s</code> is reachable from every vertex.
+      Two searches, one on <code>G</code> and one on the reversal, decide that in <code>O(|V| + |E|)</code>.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[2]</a>
+    </p>
+    <p>
+      Mutual reachability is an equivalence relation. Its classes are the
+      <a href="../reference/glossary.html#strong-component">strongly connected components</a>.
+      A component is a maximal set of mutually reachable vertices, and the components partition <code>V</code>.<a class="cite" href="https://cp-algorithms.com/graph/strongly-connected-components.html">[3]</a>
+      A digraph is a DAG exactly when every component is a single vertex.
+      At the other extreme, the whole digraph is one component exactly when it is strongly connected.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+    </p>
+    <p>
+      The component of one vertex <code>v</code> is the intersection of two reachable sets:
+      the vertices <code>v</code> can reach, and the vertices that can reach <code>v</code>.
+      The second set is reachability from <code>v</code> in the reversal.
+      Repeating that for every vertex works, and it costs <code>O(|V| · |E|)</code>.
+      Linear time needs a different pass.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+    </p>
+
+    <h2>2. The Condensation Is a DAG</h2>
+    <p>
+      Contract each component to one vertex. Put an edge from component <code>A</code> to component <code>B</code>
+      when <code>A</code> and <code>B</code> are different and some edge of <code>G</code> runs from a vertex of <code>A</code>
+      to a vertex of <code>B</code>. Collapse parallel edges. The result is the
+      <a href="../reference/glossary.html#condensation">condensation</a>, also called the strong component graph.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+    </p>
+    <p>
+      The condensation is acyclic. A cycle through two or more components would make every vertex
+      on that cycle mutually reachable, so those components would be one component.<a class="cite" href="https://cp-algorithms.com/graph/strongly-connected-components.html">[3]</a>
+      A component with no edge leaving it is a sink component: from any vertex in it, the reachable set is the component itself.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[1]</a>
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 640 168" width="100%" role="img" aria-label="A digraph with two strong components and its condensation">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="context-stroke"/>
+          </marker>
+        </defs>
+        <path d="M 78 62 Q 120 28 162 62" fill="none" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <path d="M 162 86 Q 120 120 78 86" fill="none" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="180" y1="74" x2="248" y2="74" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <path d="M 286 62 Q 328 28 370 62" fill="none" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <path d="M 370 86 Q 328 120 286 86" fill="none" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="430" y1="74" x2="500" y2="74" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <rect x="528" y="52" width="44" height="44" rx="4" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <rect x="586" y="52" width="44" height="44" rx="4" fill="#fffff8" stroke="#111" stroke-width="1.6"/>
+        <g fill="#fffff8" stroke="#111" stroke-width="1.6">
+          <circle cx="60" cy="74" r="18"/>
+          <circle cx="180" cy="74" r="18"/>
+          <circle cx="268" cy="74" r="18"/>
+          <circle cx="388" cy="74" r="18"/>
+        </g>
+        <g font-family="monospace" font-size="14" text-anchor="middle" fill="#111">
+          <text x="60" y="79">a</text>
+          <text x="180" y="79">b</text>
+          <text x="268" y="79">c</text>
+          <text x="388" y="79">d</text>
+          <text x="550" y="79">ab</text>
+          <text x="608" y="79">cd</text>
+        </g>
+        <text x="466" y="68" font-family="sans-serif" font-size="12" fill="#55534b">condense</text>
+      </svg>
+      <figcaption>
+        Components <code>{a, b}</code> and <code>{c, d}</code>. The edge <code>b &rarr; c</code> becomes the only condensation edge.
+        Inside a component the two arcs are a cycle; between components the condensation has none.
+      </figcaption>
+    </figure>
+
+    <h2>3. Two Searches</h2>
+    <p>
+      <a href="../reference/glossary.html#kosaraju">Kosaraju’s algorithm</a> finds every component in linear time.
+      This lab uses the order in CP-Algorithms.<a class="cite" href="https://cp-algorithms.com/graph/strongly-connected-components.html">[3]</a>
+    </p>
+    <ol>
+      <li>Run Full-DFS on <code>G</code>. <code>dfs(graph).finish</code> lists vertices by increasing exit time.</li>
+      <li>Build <code>graph.transpose()</code>. Consider vertices in reverse finish order, latest exit first.</li>
+      <li>From each still-unvisited vertex, search the transpose and collect what that search reaches. Each such set is one component.</li>
+    </ol>
+    <p>
+      Why the exit times work: if the condensation has an edge from component <code>C</code> to component <code>C'</code>,
+      then the latest exit in <code>C</code> is later than the latest exit in <code>C'</code>.
+      So the first vertex in reverse finish order lies in a source component of the condensation.<a class="cite" href="https://cp-algorithms.com/graph/strongly-connected-components.html">[3]</a>
+      In the transpose, that source component has no outgoing edge to another component.
+      A search from it stays inside the component and visits all of it.
+      The next unvisited vertex in reverse finish order is a source of what remains.
+    </p>
+    <p>
+      The components therefore come out in a topological order of the condensation: every condensation edge points forward in the list you return.
+    </p>
+    <div class="sidenote">
+      Erickson runs the first search on the reversal and the second search on <code>G</code>, in reverse postorder of that first search.
+      A reverse postordering of the reversal is a different sequence from a postordering of <code>G</code>.
+      Use one order for both passes. This lab’s order is the one above.
+    </div>
+    <p>
+      <code>dfs</code> starts seeds in <code>graph.vertices()</code> order. The second pass has to start seeds in reverse finish order,
+      so write that sweep yourself. The recursive visit is the same idea as Lesson 0004; the seed loop is the new part.
+      Clocks are unnecessary on the second pass. A visited set is enough.
+    </p>
+    <p>
+      Each search touches every vertex and every edge a constant number of times, and the transpose is <code>O(|V| + |E|)</code>,
+      so the two passes are linear.<a class="cite" href="https://cp-algorithms.com/graph/strongly-connected-components.html">[3]</a>
+    </p>
+
+    <h2>4. Quick Retrieval Check</h2>
+    <p>Answer from the two passes, before you open the reference sheet.</p>
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "Which set is one strongly connected component?",
+          "options": [
+            "Nodes reachable out of each chosen source",
+            "Nodes joined by one shared undirected arc",
+            "A maximal set of mutually reachable nodes",
+            "Nodes finished inside one depth first run"
+          ],
+          "answer": 2,
+          "explanation": "A strong component is a maximal set of vertices that can all reach each other. Reachability from one source can include vertices that cannot return."
+        },
+        {
+          "prompt": "Why does the second Kosaraju search run on the transpose?",
+          "options": [
+            "The source component has no transpose exit",
+            "Finish times exist only after the reversal",
+            "The second search stays inside that source",
+            "Reversed edges keep a source from escaping"
+          ],
+          "answer": 0,
+          "explanation": "The first vertex in reverse finish order lies in a source component. On the transpose that component has no outgoing edge, so the search stays inside it."
+        },
+        {
+          "prompt": "What is always true of the condensation of a digraph?",
+          "options": [
+            "It is strongly connected as one graph",
+            "It is one directed acyclic graph here",
+            "It keeps one vertex per original link",
+            "It copies every cycle from input path"
+          ],
+          "answer": 1,
+          "explanation": "A cycle of two or more components would make those vertices mutually reachable, so they would already be one component."
+        },
+        {
+          "prompt": "In which order does the second pass choose its seeds?",
+          "options": [
+            "Seeds follow vertices order of input graph",
+            "Seeds follow discovery order from this run",
+            "Seeds follow order of Kahn queues removals",
+            "Seeds follow reverse order of finish times"
+          ],
+          "answer": 3,
+          "explanation": "finish is increasing exit order. Reverse it, and the latest exit comes first. That vertex lies in a source component."
+        }
+      ]'
+    ></div>
+
+    <h2>5. Hands-On Coding Lab (<code>src/graphs/scc.py</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Components, Then the Condensation</p>
+      <p>
+        Scaffolded in <code>src/graphs/scc.py</code>. Tests are in <code>tests/graphs/test_scc.py</code>.
+        The printable template is the <a href="../reference/scc.html">SCC reference</a>.
+      </p>
+      <ol>
+        <li><code>strongly_connected_components(graph) -&gt; list[frozenset[V]]</code> &mdash; Kosaraju. Return components in the order the second pass discovers them.</li>
+        <li><code>condensation(graph) -&gt; Graph[frozenset[V]]</code> &mdash; one vertex per component, one edge when an original edge crosses two components.</li>
+      </ol>
+      <p>
+        Both raise <code>ValueError</code> on an undirected graph. The empty digraph returns <code>[]</code> and an empty directed graph.
+        One test pins a chain so that seeding the transpose in <code>vertices()</code> order merges the chain into one component.
+      </p>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/graphs/test_scc.py
+uv run ruff check src/graphs tests/graphs</code></pre>
+      <p style="margin-bottom:0;">
+        When both are green, say so here. That finishes the six-lesson graph syllabus in <code>NOTES.md</code>.
+      </p>
+    </div>
+
+    <h2>6. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read <strong>Jeff Erickson, <em>Algorithms</em>, Chapter 6, Strong Connectivity</strong> and
+        <strong>Strong Components in Linear Time</strong>
+        (<a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">PDF</a>):
+        the definitions, the condensation, and Kosaraju–Sharir.
+        Then read <a href="https://cp-algorithms.com/graph/strongly-connected-components.html">CP-Algorithms: Strongly Connected Components</a>
+        for the pass order this lab uses and the exit-time theorem.
+        Tarjan’s one-pass algorithm is in the same Erickson section. Leave it until you want a second linear-time method.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        If the two pass orders are getting mixed, or the chain test fails after a search on the transpose, ask in chat.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">Erickson, Ch. 6</a> ·
+    [2] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos, Ch. 3</a> ·
+    [3] <a href="https://cp-algorithms.com/graph/strongly-connected-components.html">CP-Algorithms: SCC</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

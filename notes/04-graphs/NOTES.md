@@ -21,5 +21,6 @@
 *(Learner noted they may add more topics later.)*
 
 ## Status
-- Lessons 0001–0003 are implemented. The graphs suite was green (36 tests) before Lesson 0004.
-- Lesson 0004 is the active exercise: `src/graphs/dfs.py` is scaffolded and `tests/graphs/test_dfs.py` is the feedback loop. Do not re-teach representation, BFS, components, or bipartiteness.
+- Lessons 0001–0004 are implemented. Re-ran on Dec 18, 2026, before the Lesson 0005 tests existed: `uv run pytest tests/graphs` — 48 passed. `uv run ruff check src/graphs tests/graphs` clean. DFS and edge classification are mastered (learning record 0005, commit `864b58a`).
+- Lesson 0005 is implemented. Re-ran on Dec 19, 2026: `uv run pytest tests/graphs` — 61 passed. `uv run ruff check src/graphs tests/graphs` clean. Topological sort is mastered (learning record 0006).
+- Lesson 0006 is the active exercise: `src/graphs/scc.py` is scaffolded and `tests/graphs/test_scc.py` is the feedback loop. Use `dfs(graph).finish` and `graph.transpose()`. The second pass seeds in reverse finish order. Do not re-teach topological sort, and do not teach Tarjan yet.

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Strongly Connected Components</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>Strongly Connected Components</h1>
+    <p class="subtitle">Mutual reachability, Kosaraju’s two passes, and the condensation. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0006-strongly-connected-components.html">Lesson 0006: Strongly Connected Components</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+      <a href="./topological-sort.html">Reference: Topological Sort</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Definitions</h2>
+    <ul>
+      <li><strong>Strongly connected.</strong> <code>u</code> and <code>v</code> can each reach the other. A digraph is strongly connected when every pair is.</li>
+      <li><strong>Strong component.</strong> A maximal set of mutually reachable vertices. The components partition <code>V</code>.</li>
+      <li><strong>DAG test.</strong> Every component is a singleton exactly when the digraph is a DAG.</li>
+      <li><strong>Condensation.</strong> One vertex per component. An edge when some original edge crosses two components. Always a DAG.</li>
+      <li><strong>One component of <code>v</code>.</strong> <code>reach(v)</code> intersected with reachability from <code>v</code> in the transpose. Repeating this is <code>O(|V| · |E|)</code>.</li>
+    </ul>
+
+    <h2>Kosaraju, This Lab’s Order</h2>
+    <p>
+      First search on <code>G</code>. Second search on the transpose, seeds in reverse finish order.
+      CP-Algorithms. Erickson’s passes run in the opposite graphs; do not mix the two orders.
+    </p>
+    <pre><code>def strongly_connected_components(graph):
+    if not graph.directed:
+        raise ValueError("strong components are defined on directed graphs")
+    finish = dfs(graph).finish
+    reverse = graph.transpose()
+    seen = set()
+    components = []
+
+    def visit(u, bag):
+        seen.add(u)
+        bag.append(u)
+        for v in reverse.neighbors(u):
+            if v not in seen:
+                visit(v, bag)
+
+    for seed in reversed(finish):
+        if seed not in seen:
+            bag = []
+            visit(seed, bag)
+            components.append(frozenset(bag))
+    return components</code></pre>
+
+    <h2>Condensation</h2>
+    <pre><code>def condensation(graph):
+    components = strongly_connected_components(graph)
+    label = {v: comp for comp in components for v in comp}
+    condensed = Graph(directed=True)
+    for comp in components:
+        condensed.add_vertex(comp)
+    for u in graph.vertices():
+        for v in graph.neighbors(u):
+            if label[u] != label[v]:
+                condensed.add_edge(label[u], label[v])
+    return condensed</code></pre>
+
+    <h2>Why the Order Works</h2>
+    <ul>
+      <li>If the condensation has <code>C &rarr; C'</code>, the latest exit in <code>C</code> is later than the latest exit in <code>C'</code>.</li>
+      <li>The first seed in reverse finish order therefore lies in a source component.</li>
+      <li>On the transpose, a source component has no edge out to another component. The search stays inside it.</li>
+      <li>Components are discovered in a topological order of the condensation.</li>
+      <li><code>dfs(graph.transpose())</code> seeds in <code>vertices()</code> order. That order is not reverse finish order.</li>
+    </ul>
+
+    <h2>Complexity</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Step</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Full-DFS on <code>G</code></td>
+          <td><code>O(|V| + |E|)</code></td>
+        </tr>
+        <tr>
+          <td>Transpose</td>
+          <td><code>O(|V| + |E|)</code></td>
+        </tr>
+        <tr>
+          <td>Second search</td>
+          <td><code>O(|V| + |E|)</code></td>
+        </tr>
+        <tr>
+          <td>Condensation edges</td>
+          <td><code>O(|V| + |E|)</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Bugs That Fail the Tests</h2>
+    <ul>
+      <li><strong>Second search on <code>G</code>.</strong> A source search walks forward and swallows later components.</li>
+      <li><strong>Seeds in finish order.</strong> The earliest exit is the wrong end of the condensation.</li>
+      <li><strong><code>dfs(transpose)</code>.</strong> Seeds follow <code>vertices()</code>. The pinned chain <code>c, b, a</code> collapses to one component.</li>
+      <li><strong>Singleton components on a cycle.</strong> Mutual reachability merges the cycle.</li>
+      <li><strong>A condensation self-loop.</strong> Edges inside one component stay inside. Add an edge only when the two labels differ.</li>
+      <li><strong>Undirected input.</strong> Raise <code>ValueError</code>. Undirected connectivity is Lesson 0003.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">Erickson, Ch. 6</a> ·
+    <a href="https://cp-algorithms.com/graph/strongly-connected-components.html">CP-Algorithms: SCC</a> ·
+    <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos, Ch. 3</a>
+  </footer>
+</body>
+</html>

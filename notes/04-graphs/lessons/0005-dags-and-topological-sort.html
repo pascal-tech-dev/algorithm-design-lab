@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0005: DAGs &amp; Topological Sorting</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0005 · Graphs Unit</p>
+    <h1>DAGs &amp; Topological Sorting</h1>
+    <p class="subtitle">
+      A left-to-right order of a directed graph exists exactly when the graph is a DAG.
+      Build one order by reversing your finish tuple, and another by peeling sources.
+    </p>
+    <nav class="doc-nav">
+      <a href="./0004-dfs-and-edge-classification.html">&larr; Lesson 0004</a>
+      <a href="../reference/topological-sort.html">Reference: Topological Sort</a>
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+      <a href="./0006-strongly-connected-components.html">Lesson 0006 &rarr;</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Implement two <a href="../reference/glossary.html#topological-order">topological orders</a>
+        of a directed graph, each in <code>O(|V| + |E|)</code>:
+        <a href="../reference/glossary.html#reverse-postorder">reverse postorder</a>
+        from the finish tuple in <a href="./0004-dfs-and-edge-classification.html">Lesson 0004</a>,
+        and <a href="../reference/glossary.html#kahns-algorithm">Kahn’s algorithm</a>.
+        A directed cycle makes both return <code>None</code>.
+      </p>
+    </div>
+
+    <h2>1. Edges Point Left to Right</h2>
+    <p>
+      A <a href="../reference/glossary.html#topological-order">topological order</a> of a directed graph
+      is an ordering of its vertices <code>v<sub>1</sub>, …, v<sub>n</sub></code> such that every edge
+      <code>(v<sub>i</sub>, v<sub>j</sub>)</code> has <code>i &lt; j</code>.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[1]</a>
+      Drawn on a line, every edge points from left to right.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[2]</a>
+    </p>
+    <p>
+      That is the order behind a prerequisite list. Edge <code>v<sub>i</sub> &rarr; v<sub>j</sub></code> means
+      course <code>v<sub>i</sub></code> comes before course <code>v<sub>j</sub></code>, module <code>v<sub>i</sub></code>
+      is compiled before module <code>v<sub>j</sub></code>, or the output of job <code>v<sub>i</sub></code> is the input
+      of job <code>v<sub>j</sub></code>.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[1]</a>
+      The mission item here is to compute one such order from the digraph, and to report when the constraints contradict one another.
+    </p>
+
+    <h2>2. The Order Exists Exactly on a DAG</h2>
+    <p>
+      A <a href="../reference/glossary.html#dag">DAG</a> is a directed graph with no directed cycle.
+      Kleinberg &amp; Tardos prove the two directions separately.
+    </p>
+    <p>
+      If a topological order exists, the digraph is a DAG. Suppose a cycle exists as well.
+      Let <code>v<sub>i</sub></code> be the earliest vertex of that cycle in the order, and let
+      <code>v<sub>j</sub></code> be the vertex just before it on the cycle, so the edge is
+      <code>v<sub>j</sub> &rarr; v<sub>i</sub></code>. Earliest means <code>i &lt; j</code>.
+      The edge means <code>j &lt; i</code>.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[1]</a>
+    </p>
+    <p>
+      If the digraph is a DAG, a topological order exists. A DAG on at least one vertex has a
+      <a href="../reference/glossary.html#source-sink">source</a>: a vertex of in-degree 0.
+      Erickson defines a <a href="../reference/glossary.html#source-sink">sink</a> the same way, as out-degree 0.
+      An isolated vertex is both, and a nonempty DAG has at least one of each.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[2]</a>
+      The source lemma is proved by walking backward: if every vertex had an entering edge, that walk would repeat a vertex and close a cycle.
+      Delete the source. What remains is a smaller DAG. Place the source first, then append a topological order of the rest.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[1]</a>
+    </p>
+    <p>
+      You already decide which side a digraph is on.
+      <code>has_cycle</code> is true exactly when Full-DFS records a back edge, and Erickson’s cycle scan returns on that same active vertex.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[2]</a>
+      For a directed graph, <code>has_cycle</code> is false exactly when a topological order exists.
+    </p>
+    <div class="sidenote">
+      A cyclic digraph still has a finish order. That sequence is a topological order only when
+      <code>has_cycle</code> is false. Strongly connected components, which read finish order on cyclic digraphs, are Lesson 0006.
+    </div>
+
+    <h2>3. Reverse the Finish Tuple</h2>
+    <p>
+      On a DAG, every edge <code>u &rarr; v</code> has <code>u</code> finishing after <code>v</code>.
+      In this lab’s clock a later finish is a larger <code>post</code> value, so
+      <code>u.post &gt; v.post</code>. Vertex <code>v</code> therefore appears earlier in
+      <code>DFSResult.finish</code>, and <code>u</code> appears earlier in the reversal of that tuple.
+      Erickson’s name for the reversal is <a href="../reference/glossary.html#reverse-postorder">reverse postorder</a>,
+      and on a DAG it is a topological order.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[2]</a>
+    </p>
+    <p>
+      MIT Lecture 10 splits the same claim into the order the two ends were entered.<a class="cite" href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">[3]</a>
+    </p>
+    <ul>
+      <li><code>u</code> is entered before <code>v</code>. Then <code>v</code> is visited before <code>u</code> finishes, along this edge or along another path, and <code>v</code>’s call returns first.</li>
+      <li><code>v</code> is entered before <code>u</code>. The graph is a DAG, so <code>u</code> is unreachable from <code>v</code>, and <code>v</code>’s call returns before <code>u</code> is entered.</li>
+    </ul>
+    <p>
+      Several topological orders can exist. A postordering of the reversed digraph is a topological order of the original, and so is the reversal of a postordering, and those two sequences can differ.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[2]</a>
+      The diamond below is a smaller version of that fact: reverse postorder and Kahn’s queue both succeed, and they swap <code>a</code> and <code>b</code>.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 440 188" width="100%" role="img" aria-label="Diamond DAG with edges from s to a and b, and from a and b to t">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="context-stroke"/>
+          </marker>
+        </defs>
+        <line x1="208" y1="48" x2="118" y2="92" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="232" y1="48" x2="322" y2="92" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="118" y1="128" x2="208" y2="156" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <line x1="322" y1="128" x2="232" y2="156" stroke="#111" stroke-width="1.7" marker-end="url(#arr)"/>
+        <g fill="#fffff8" stroke="#111" stroke-width="1.6">
+          <circle cx="220" cy="36" r="18"/>
+          <circle cx="100" cy="110" r="18"/>
+          <circle cx="340" cy="110" r="18"/>
+          <circle cx="220" cy="164" r="18"/>
+        </g>
+        <g font-family="monospace" font-size="14" text-anchor="middle" fill="#111">
+          <text x="220" y="41">s</text>
+          <text x="100" y="115">a</text>
+          <text x="340" y="115">b</text>
+          <text x="220" y="169">t</text>
+        </g>
+      </svg>
+      <figcaption>
+        One scan: vertices <code>s, a, b, t</code>, and neighbors of <code>s</code> in the order <code>a</code>, <code>b</code>.
+        Both <code>a</code> and <code>b</code> point at <code>t</code>.
+      </figcaption>
+    </figure>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Vertex</th>
+          <th>pre</th>
+          <th>post</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>s</code></td><td>0</td><td>7</td></tr>
+        <tr><td><code>a</code></td><td>1</td><td>4</td></tr>
+        <tr><td><code>b</code></td><td>5</td><td>6</td></tr>
+        <tr><td><code>t</code></td><td>2</td><td>3</td></tr>
+      </tbody>
+    </table>
+    <p>
+      <code>finish</code> is <code>(t, a, b, s)</code>. Reverse postorder is <code>(s, b, a, t)</code>.
+      Kahn’s queue on the same scan emits <code>(s, a, b, t)</code>: removing <code>s</code> drops
+      <code>a</code> and then <code>b</code> to in-degree 0, so they join the queue in that neighbor order.
+      In this search, <code>b &rarr; t</code> meets a <code>t</code> that has already finished, and <code>b</code> still sits before <code>t</code>.
+      A back edge is the case that means there is no topological order at all.
+    </p>
+    <p>
+      The code is one call you already trust. Erickson writes the order with a clock that counts down from <code>|V|</code>.
+      This lab stores increasing post order in <code>finish</code>. Reverse that tuple.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">[2]</a>
+    </p>
+    <pre><code>result = dfs(graph)
+# a back edge  -&gt;  None
+# otherwise    -&gt;  tuple(reversed(result.finish))</code></pre>
+    <p>
+      Full-DFS is <code>O(|V| + |E|)</code>, and reversing a list of vertices is <code>O(|V|)</code>.
+    </p>
+
+    <h2>4. Peel Sources with a Queue</h2>
+    <p>
+      <a href="../reference/glossary.html#kahns-algorithm">Kahn’s algorithm</a> is the induction from section 2, written as a loop.
+      The 1962 paper keeps a count of outstanding predecessors and assigns a vertex a place when that count hits zero.
+      If the number of numbered vertices is short of <code>|V|</code>, the network contains a cycle.<a class="cite" href="https://doi.org/10.1145/368996.369025">[4]</a>
+      Kleinberg &amp; Tardos make the same peel linear: <code>count(w)</code> is the remaining in-degree, and <code>S</code> is the set of remaining sources.
+      Deleting <code>v</code> removes <code>v</code> from <code>S</code> and decrements <code>count(w)</code> for each edge <code>v &rarr; w</code>.
+      <code>w</code> joins <code>S</code> when its count hits 0. Each edge is charged constant work, so the pass is <code>O(|V| + |E|)</code>.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">[1]</a>
+    </p>
+    <p>
+      This lab implements <code>S</code> as a FIFO queue, so the scan order of
+      <code>graph.vertices()</code> and <code>graph.neighbors(u)</code> fixes which legal order comes back.
+    </p>
+    <ol>
+      <li>Fill <code>count</code> with one pass over the adjacency lists. <code>Graph.in_degree</code> rescans every vertex, and a loop of those calls is quadratic.</li>
+      <li>Start the queue with the sources, in <code>graph.vertices()</code> order.</li>
+      <li>Remove the front vertex <code>u</code> and append it. For each successor in neighbor order, decrement. A successor whose count hits 0 goes to the back of the queue.</li>
+      <li>If the queue empties while a vertex is still absent, the leftover subgraph has no source, so it is not a DAG. Return <code>None</code>.</li>
+    </ol>
+    <p>
+      On the diamond, the queue starts as <code>(s)</code> and the order is <code>(s, a, b, t)</code>.
+      Reverse postorder produced <code>(s, b, a, t)</code>. Both put every tail before its head.
+    </p>
+
+    <h2>5. Quick Retrieval Check</h2>
+    <p>Answer from the two algorithms, before you open the reference sheet.</p>
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "On a DAG, what is the reversal of the Full-DFS finish tuple?",
+          "options": [
+            "An unweighted shortest path from source",
+            "Vertices sorted by their discovery time",
+            "One valid topological order of vertices",
+            "Evidence that a digraph contains cycles"
+          ],
+          "answer": 2,
+          "explanation": "Erickson: on a DAG every edge u to v has u.post greater than v.post, so reversing finish places each tail before its head."
+        },
+        {
+          "prompt": "Edge u to v lies in a DAG, and v was entered before u. Why does reverse finish place u first?",
+          "options": [
+            "v finishes before u has been entered",
+            "u finishes before v has been entered",
+            "v remains one proper descendant of u",
+            "active intervals for u and v overlap"
+          ],
+          "answer": 0,
+          "explanation": "MIT Lecture 10: u is unreachable from v, so the call on v returns before u is entered. v therefore finishes first."
+        },
+        {
+          "prompt": "The source queue is empty and some vertices were never appended. What holds?",
+          "options": [
+            "Those leftover vertices are new sources",
+            "Rescan still yields another valid order",
+            "Leftover vertices are newly extra sinks",
+            "One directed cycle remains in leftovers"
+          ],
+          "answer": 3,
+          "explanation": "Kleinberg and Tardos: a DAG always has a source. An empty source set with vertices left means the remainder contains a directed cycle. Return None."
+        },
+        {
+          "prompt": "Which Full-DFS sequence do you reverse to build a topological order?",
+          "options": [
+            "Discovery times in increasing order now",
+            "Finishing times in increasing order now",
+            "Source queue orders during Kahn peeling",
+            "Distance layer orders during BFS search"
+          ],
+          "answer": 1,
+          "explanation": "finish is increasing post order. Its reversal is reverse postorder. On the two-source digraph a to c, b to c, reversing discovery places c before a."
+        }
+      ]'
+    ></div>
+
+    <h2>6. Hands-On Coding Lab (<code>src/graphs/topo.py</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Two Orders, One Cycle Test</p>
+      <p>
+        Scaffolded in <code>src/graphs/topo.py</code>. Tests are in <code>tests/graphs/test_topo.py</code>.
+        The printable template is the <a href="../reference/topological-sort.html">topological-sort reference</a>.
+      </p>
+      <ol>
+        <li><code>topological_sort_dfs(graph) -&gt; tuple[V, ...] | None</code> &mdash; one <code>dfs</code> call. A back edge returns <code>None</code>. Otherwise return <code>tuple(reversed(result.finish))</code>.</li>
+        <li><code>topological_sort_kahn(graph) -&gt; tuple[V, ...] | None</code> &mdash; FIFO source queue, one in-degree pass, <code>None</code> when a vertex is left over.</li>
+      </ol>
+      <p>
+        Both raise <code>ValueError</code> on an undirected graph. The empty digraph returns <code>()</code>.
+        One test pins <code>vertices()</code> and <code>neighbors()</code> on the diamond, so the queue has to be FIFO and the DFS order has to be reversed finish. Sorting, or storing sources in a <code>set</code>, scrambles that test.
+      </p>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/graphs/test_topo.py
+uv run ruff check src/graphs tests/graphs</code></pre>
+      <p style="margin-bottom:0;">
+        When both are green, say so here. Next is Lesson 0006: strongly connected components, which reads finish order on digraphs that contain cycles.
+      </p>
+    </div>
+
+    <h2>7. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read <strong>Jeff Erickson, <em>Algorithms</em>, Chapter 6, Topological Sort</strong>
+        (<a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">PDF</a>):
+        sources and sinks, then why reverse postorder is a topological order.
+        Read the <strong>DAGs and topological ordering</strong> slides in
+        <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos, Chapter 3</a>
+        for the source lemma and the <code>O(|V| + |E|)</code> count.
+        <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lecture 10</a>
+        states the two entry-order cases under its Topological Sort heading.
+        The dynamic-programming reading that follows Erickson’s sort is the sequel, for a later unit.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        If the two entry-order cases blur together, or the diamond’s two orders look like one of the algorithms is wrong, ask in chat.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos, Ch. 3</a> ·
+    [2] <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">Erickson, Ch. 6</a> ·
+    [3] <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lec. 10</a> ·
+    [4] <a href="https://doi.org/10.1145/368996.369025">Kahn, CACM 1962</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

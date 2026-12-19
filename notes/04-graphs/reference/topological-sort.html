@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Topological Sort</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>DAGs &amp; Topological Sorting</h1>
+    <p class="subtitle">Reverse postorder, Kahn’s source queue, and the cycle check. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0005-dags-and-topological-sort.html">Lesson 0005: DAGs &amp; Topological Sort</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+      <a href="./dfs.html">Reference: DFS</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Definitions</h2>
+    <ul>
+      <li><strong>DAG.</strong> A directed graph with no directed cycle.</li>
+      <li><strong>Topological order.</strong> <code>v<sub>1</sub>, …, v<sub>n</sub></code> with <code>i &lt; j</code> for every edge <code>(v<sub>i</sub>, v<sub>j</sub>)</code>. Every edge points left to right.</li>
+      <li><strong>Source / sink.</strong> In-degree 0 / out-degree 0. An isolated vertex is both. A nonempty DAG has at least one of each.</li>
+      <li><strong>Exists.</strong> A directed graph has a topological order exactly when it is a DAG. <code>has_cycle</code> is that test.</li>
+    </ul>
+
+    <h2>Reverse Postorder</h2>
+    <p>
+      On a DAG, every edge <code>u &rarr; v</code> finishes <code>v</code> before <code>u</code>
+      (<code>u.post &gt; v.post</code>). Reverse <code>finish</code>.
+      Erickson, Ch. 6, Topological Sort. MIT 6.006 Lecture 10.
+    </p>
+    <ul>
+      <li><code>u</code> entered before <code>v</code>: <code>v</code> is visited before <code>u</code> finishes, and <code>v</code> returns first.</li>
+      <li><code>v</code> entered before <code>u</code>: <code>u</code> is unreachable from <code>v</code>, so <code>v</code> returns before <code>u</code> starts.</li>
+    </ul>
+    <pre><code>def topological_sort_dfs(graph):
+    if not graph.directed:
+        raise ValueError("topological sort is defined on directed graphs")
+    result = dfs(graph)
+    if any(kind is EdgeKind.BACK for kind in result.edges.values()):
+        return None
+    return tuple(reversed(result.finish))</code></pre>
+
+    <h2>Kahn’s Queue</h2>
+    <p>
+      Peel a source, decrement its successors, repeat.
+      <code>count(w)</code> is the remaining in-degree. The queue is the set <code>S</code> of remaining sources.
+      Kleinberg &amp; Tardos, Ch. 3. A short order means a cycle (Kahn, 1962).
+    </p>
+    <pre><code>def topological_sort_kahn(graph):
+    if not graph.directed:
+        raise ValueError("topological sort is defined on directed graphs")
+    indegree = dict.fromkeys(graph.vertices(), 0)
+    for u in graph.vertices():
+        for v in graph.neighbors(u):
+            indegree[v] += 1
+    queue = deque(v for v in graph.vertices() if indegree[v] == 0)
+    order = []
+    while queue:
+        u = queue.popleft()          # FIFO: front, not pop()
+        order.append(u)
+        for v in graph.neighbors(u):
+            indegree[v] -= 1
+            if indegree[v] == 0:
+                queue.append(v)      # neighbor order
+    if len(order) != len(indegree):
+        return None                  # cycle among the leftovers
+    return tuple(order)</code></pre>
+
+    <h2>Worked Diamond</h2>
+    <p>
+      Vertices <code>s, a, b, t</code>. Neighbors of <code>s</code> are <code>a</code> then <code>b</code>.
+      Edges <code>s&rarr;a</code>, <code>s&rarr;b</code>, <code>a&rarr;t</code>, <code>b&rarr;t</code>.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th><code>s</code></th>
+          <th><code>a</code></th>
+          <th><code>b</code></th>
+          <th><code>t</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>pre</td><td>0</td><td>1</td><td>5</td><td>2</td></tr>
+        <tr><td>post</td><td>7</td><td>4</td><td>6</td><td>3</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><code>finish = (t, a, b, s)</code></li>
+      <li>Reverse postorder: <code>(s, b, a, t)</code></li>
+      <li>Kahn: <code>(s, a, b, t)</code></li>
+      <li>Both are topological orders. <code>a</code> and <code>b</code> are swapped.</li>
+    </ul>
+
+    <h2>Complexity (Adjacency Lists)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Time</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Reverse postorder</td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td>One Full-DFS, then reverse a list of <code>|V|</code> vertices.</td>
+        </tr>
+        <tr>
+          <td>Kahn</td>
+          <td><code>O(|V| + |E|)</code></td>
+          <td>One in-degree pass. Each vertex is enqueued once. Each edge decrements once.</td>
+        </tr>
+        <tr>
+          <td><code>in_degree</code> in a loop</td>
+          <td><code>O(|V|<sup>2</sup>)</code></td>
+          <td><code>Graph.in_degree</code> scans every vertex. Count from the adjacency lists instead.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Bugs That Fail the Tests</h2>
+    <ul>
+      <li><strong>Reversing discovery.</strong> On edges <code>a&rarr;c</code>, <code>b&rarr;c</code> with seeds <code>a, b, c</code>, reverse discovery is <code>(b, c, a)</code> and <code>a&rarr;c</code> points backward. Reverse finish is <code>(b, a, c)</code>.</li>
+      <li><strong>Returning <code>finish</code> itself.</strong> Heads come out before tails.</li>
+      <li><strong>A stack instead of a queue.</strong> <code>pop()</code> on the diamond emits <code>(s, b, a, t)</code>. The pinned Kahn order is <code>(s, a, b, t)</code>.</li>
+      <li><strong>Sources in a <code>set</code>.</strong> The pinned scan order disappears.</li>
+      <li><strong>A prefix of a cyclic graph.</strong> <code>a&rarr;b&rarr;c&rarr;b</code> returns <code>None</code>, including the reachable source <code>a</code>.</li>
+      <li><strong>A chord treated as a cycle.</strong> <code>s&rarr;a&rarr;t</code> plus <code>s&rarr;t</code> is the order <code>(s, a, t)</code>.</li>
+      <li><strong>Undirected input.</strong> Raise <code>ValueError</code>. An undirected edge is stored in both directions.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf">Erickson, Ch. 6, Topological Sort</a> ·
+    <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/03Graphs.pdf">Kleinberg &amp; Tardos, Ch. 3</a> ·
+    <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/f3e349e0eb3288592289d2c81e0c4f4d_MIT6_006S20_lec10.pdf">MIT 6.006 Lec. 10</a> ·
+    <a href="https://doi.org/10.1145/368996.369025">Kahn, CACM 1962</a>
+  </footer>
+</body>
+</html>
