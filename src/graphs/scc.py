@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 
+from graphs import dfs
 from graphs.graph import Graph
 
 
@@ -30,7 +31,29 @@ def strongly_connected_components[V: Hashable](
     is a topological order of the condensation. The empty digraph returns
     []. A DAG returns one singleton per vertex.
     """
-    raise NotImplementedError
+    if not graph.directed:
+        raise ValueError("graph must be directed")
+
+    dfs_result = dfs(graph)
+    finish = dfs_result.finish
+    transpose = graph.transpose()
+    visited: set[V] = set()
+    components: list[frozenset[V]] = []
+
+    def visit(u: V, component: set[V]) -> None:
+        visited.add(u)
+        component.add(u)
+        for v in transpose.neighbors(u):
+            if v not in visited:
+                visit(v, component)
+
+    for seed in reversed(finish):
+        if seed not in visited:
+            component: set[V] = set()
+            visit(seed, component)
+            components.append(frozenset(component))
+
+    return components
 
 
 def condensation[V: Hashable](graph: Graph[V]) -> Graph[frozenset[V]]:
@@ -46,4 +69,23 @@ def condensation[V: Hashable](graph: Graph[V]) -> Graph[frozenset[V]]:
 
     The empty digraph returns an empty directed graph.
     """
-    raise NotImplementedError
+    if not graph.directed:
+        raise ValueError("graph must be directe")
+
+    components = strongly_connected_components(graph)
+
+    label: dict[V, frozenset[V]] = {}
+    for component in components:
+        for v in component:
+            label[v] = component
+
+    result = Graph[V](directed=True)
+    for component in components:
+        result.add_vertex(component)
+
+    for u in graph.vertices():
+        for v in graph.neighbors(u):
+            if label[u] != label[v]:
+                result.add_edge(label[u], label[v])
+
+    return result
