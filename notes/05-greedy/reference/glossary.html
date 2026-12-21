@@ -13,7 +13,9 @@
     <p class="subtitle">Canonical terms used across every lesson in this workspace. Print-ready.</p>
     <nav class="doc-nav">
       <a href="../lessons/0001-greedy-choice-and-coin-changing.html">Lesson 0001: Greedy Choice &amp; Coin Changing</a>
+      <a href="../lessons/0002-interval-scheduling.html">Lesson 0002: Interval Scheduling</a>
       <a href="./coin-changing.html">Reference: Coin Changing</a>
+      <a href="./interval-scheduling.html">Reference: Interval Scheduling</a>
     </nav>
   </header>
 
@@ -109,6 +111,43 @@
         A denomination set on which cashier’s algorithm always returns a
         minimum-coin solution, whenever a solution exists. U.S. coins are
         canonical. The postage set on the slides is not.
+      </dd>
+    </dl>
+
+    <h2>Interval Scheduling</h2>
+    <dl class="glossary">
+      <dt id="interval-scheduling">Interval scheduling</dt>
+      <dd>
+        Job <code>j</code> starts at <code>s<sub>j</sub></code> and finishes at
+        <code>f<sub>j</sub></code>. The goal is a maximum subset of mutually
+        compatible jobs.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+        This is the unweighted problem: every selected job counts as one.
+      </dd>
+
+      <dt id="compatible-jobs">Compatible jobs</dt>
+      <dd>
+        Two jobs that do not overlap. Touching endpoints are compatible: a
+        job that starts at time <code>t</code> may follow a job that finishes
+        at time <code>t</code>. After a finish-time sort, job <code>j</code> is
+        compatible with the chosen set exactly when
+        <code>s<sub>j</sub> ≥ f<sub>j*</sub></code> for the last accepted job
+        <code>j*</code>.
+      </dd>
+
+      <dt id="earliest-finish-time-first">Earliest-finish-time-first</dt>
+      <dd>
+        Sort jobs by finish time and scan left to right, taking a job when
+        it is compatible with the jobs already taken. The scan runs in
+        <code>O(n log n)</code> time and is optimal for unweighted interval
+        scheduling.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+      </dd>
+
+      <dt id="failed-interval-orders">Failed interval-scheduling orders</dt>
+      <dd>
+        Earliest start time, shortest interval, and fewest conflicts each
+        follow the same “consider then take if compatible” template and
+        each has a counterexample on the slides. A plausible order is not
+        a proof of optimality.
       </dd>
     </dl>
   </main>

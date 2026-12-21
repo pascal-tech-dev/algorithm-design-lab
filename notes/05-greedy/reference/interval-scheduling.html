@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Interval Scheduling</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>Interval Scheduling</h1>
+    <p class="subtitle">Earliest finish time, the three failing orders, the stays-ahead lemma, and the Lesson 0002 contract. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0002-interval-scheduling.html">Lesson 0002: Interval Scheduling</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+      <a href="./coin-changing.html">Reference: Coin Changing</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Problem</h2>
+    <p>
+      Job <code>j</code> starts at <code>s<sub>j</sub></code> and finishes at
+      <code>f<sub>j</sub></code>. Two jobs are compatible when they do not
+      overlap. Touching endpoints are compatible. Find a maximum subset of
+      mutually compatible jobs. Source: course slides 13–23, following
+      <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne’s Greedy I deck</a>.
+    </p>
+
+    <h2>Slide Pseudocode</h2>
+    <pre><code>EARLIEST-FINISH-TIME-FIRST(n, s1, …, sn, f1, …, fn)
+  sort jobs by finish times so that f1 ≤ f2 ≤ … ≤ fn
+  A ← empty set
+  for j = 1 to n
+      if job j is compatible with A
+          A ← A ∪ { j }
+  return A</code></pre>
+    <p>
+      Keep the last job <code>j*</code> added to <code>A</code>. Job <code>j</code> is
+      compatible with <code>A</code> exactly when <code>s<sub>j</sub> ≥ f<sub>j*</sub></code>.
+      Sorting is <code>O(n log n)</code>; the scan is linear.
+    </p>
+
+    <h2>Slide Instance</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Job</th>
+          <th>Start</th>
+          <th>Finish</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>a</code></td><td>0</td><td>6</td></tr>
+        <tr><td><code>b</code></td><td>1</td><td>4</td></tr>
+        <tr><td><code>c</code></td><td>3</td><td>5</td></tr>
+        <tr><td><code>d</code></td><td>3</td><td>8</td></tr>
+        <tr><td><code>e</code></td><td>4</td><td>7</td></tr>
+        <tr><td><code>f</code></td><td>5</td><td>9</td></tr>
+        <tr><td><code>g</code></td><td>6</td><td>10</td></tr>
+        <tr><td><code>h</code></td><td>8</td><td>11</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Earliest finish time selects <code>b, e, h</code>. These times are
+      <code>SLIDE_JOBS</code> in <code>src/greedy/intervals.py</code>.
+    </p>
+
+    <h2>Failing Orders</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Order</th>
+          <th>Counterexample</th>
+          <th>That rule</th>
+          <th>Optimum</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Earliest start</td>
+          <td>one long job covering four later jobs</td>
+          <td>size 1</td>
+          <td>size 4</td>
+        </tr>
+        <tr>
+          <td>Shortest interval</td>
+          <td>two long jobs meeting under one short job</td>
+          <td>size 1</td>
+          <td>size 2</td>
+        </tr>
+        <tr>
+          <td>Fewest conflicts</td>
+          <td>middle job <code>X</code> with two conflicts; top row of four jobs</td>
+          <td>size 3</td>
+          <td>size 4</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Stays-Ahead Proof</h2>
+    <p>
+      Write greedy as <code>i<sub>1</sub>, …, i<sub>k</sub></code> and OPT as
+      <code>j<sub>1</sub>, …, j<sub>m</sub></code>, both in finish-time order.
+    </p>
+    <p>
+      Lemma: for all <code>r ≤ k</code>, <code>f(i<sub>r</sub>) ≤ f(j<sub>r</sub>)</code>.
+      True for <code>r = 1</code> by the greedy choice. If
+      <code>f(i<sub>r−1</sub>) ≤ f(j<sub>r−1</sub>) ≤ s(j<sub>r</sub>)</code>, then
+      <code>j<sub>r</sub></code> was available when greedy chose
+      <code>i<sub>r</sub></code>, so greedy’s finish time is no later.
+    </p>
+    <p>
+      If <code>m &gt; k</code>, then
+      <code>f(i<sub>k</sub>) ≤ f(j<sub>k</sub>) ≤ s(j<sub>k+1</sub>)</code>, so
+      <code>j<sub>k+1</sub></code> was available after greedy stopped. The scan
+      would have taken another job. Therefore <code>k = m</code>. Optimality
+      needs equal size, not equal job names.
+    </p>
+
+    <h2>Lab Contract</h2>
+    <ul>
+      <li><code>Job(name, start, finish)</code> with integer times</li>
+      <li><code>SLIDE_JOBS</code>: the eight jobs <code>a</code>–<code>h</code> above</li>
+      <li><code>earliest_finish_time_first(jobs) -&gt; list[Job]</code></li>
+      <li>Sort a copy by finish, then start, then name</li>
+      <li>Empty input returns <code>[]</code></li>
+      <li><code>start ≥ finish</code> or a duplicate name raises <code>ValueError</code></li>
+      <li>Do not mutate the caller’s sequence</li>
+    </ul>
+
+    <h2>Common Traps</h2>
+    <ul>
+      <li>Treating touching endpoints as a conflict. The scan test is <code>s<sub>j</sub> ≥ f<sub>j*</sub></code>.</li>
+      <li>Checking a candidate against every chosen job after the finish-time sort. The last accepted finish is enough.</li>
+      <li>Sorting by start time. That is the rule that takes the long covering job.</li>
+      <li>Proving <code>A = OPT</code> as sets. The slides only need <code>|A| = |OPT|</code>.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Algorithm Design Lab · Reference sheet for
+    <a href="../lessons/0002-interval-scheduling.html">Lesson 0002</a>.
+  </footer>
+</body>
+</html>

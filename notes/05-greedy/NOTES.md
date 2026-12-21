@@ -33,6 +33,7 @@
 Quizzes ask for the matching proof, not only the code.
 
 ## Status
-- Lesson 0001 is the active exercise: `src/greedy/coins.py` is scaffolded and `tests/greedy/test_coins.py` is the feedback loop.
+- Lesson 0001 is implemented. Re-ran on Dec 21, 2026: `uv run pytest tests/greedy/test_coins.py` — 10 passed. `uv run ruff check src/greedy tests/greedy` clean. Cashier’s algorithm is in `src/greedy/coins.py` (learning record 0002).
+- Lesson 0002 is the active exercise: `src/greedy/intervals.py` is scaffolded and `tests/greedy/test_intervals.py` is the feedback loop. Sort by finish, then start, then name. Touching endpoints are compatible (`sj ≥ fj*`). Proof: stays ahead.
 - Repo is public: `notes/05-greedy/sources/*.pdf` is in `.gitignore`.
 - Do not scaffold Dijkstra/Prim/Kruskal until the weighted-graph design decision.

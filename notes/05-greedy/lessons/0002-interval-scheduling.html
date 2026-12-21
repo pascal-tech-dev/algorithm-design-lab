@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0002: Interval Scheduling</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0002 · Greedy Unit</p>
+    <h1>Interval Scheduling</h1>
+    <p class="subtitle">
+      One machine, many jobs. The winning rule is earliest finish time,
+      and the proof is that greedy stays ahead of every other schedule.
+    </p>
+    <nav class="doc-nav">
+      <a href="./0001-greedy-choice-and-coin-changing.html">&larr; Lesson 0001</a>
+      <a href="../reference/interval-scheduling.html">Reference: Interval Scheduling</a>
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Implement
+        <a href="../reference/glossary.html#earliest-finish-time-first">earliest-finish-time-first</a>
+        in <code>src/greedy/intervals.py</code>, give a counterexample for
+        earliest start, shortest interval, and fewest conflicts, and write
+        the stays-ahead lemma: greedy’s <code>r</code>-th job finishes no later
+        than OPT’s <code>r</code>-th job.
+      </p>
+    </div>
+
+    <h2>1. Compatible Jobs on One Machine</h2>
+    <p>
+      <a href="../reference/glossary.html#interval-scheduling">Interval scheduling</a>:
+      job <code>j</code> starts at <code>s<sub>j</sub></code> and finishes at
+      <code>f<sub>j</sub></code>. Two jobs are
+      <a href="../reference/glossary.html#compatible-jobs">compatible</a>
+      when they do not overlap. The goal is a maximum subset of mutually
+      compatible jobs.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+      One lecture hall, one CPU, one telescope: you want as many requests
+      as possible, and a request occupies its whole interval.
+    </p>
+    <p>
+      Touching endpoints are compatible. A job that finishes at time
+      <code>4</code> and a job that starts at time <code>4</code> can share the
+      machine. After the jobs are sorted by finish time, job <code>j</code> is
+      compatible with the set already chosen exactly when
+      <code>s<sub>j</sub> ≥ f<sub>j*</sub></code>, where <code>j*</code> is the job added
+      last.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+    </p>
+    <p>
+      On the slide instance, jobs <code>b</code>, <code>e</code>, and <code>h</code> are
+      one maximum schedule. Jobs <code>d</code> and <code>g</code> overlap, so they
+      cannot sit in the same schedule. The printable times are on the
+      <a href="../reference/interval-scheduling.html">interval-scheduling reference</a>.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Slide jobs a through h; b, e, and h form a maximum compatible schedule">
+        <text x="16" y="18" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">SLIDE INSTANCE · TIME 0 TO 11</text>
+        <g font-family="sans-serif" font-size="11" fill="#55534b">
+          <text x="70" y="198">0</text>
+          <text x="122" y="198">2</text>
+          <text x="174" y="198">4</text>
+          <text x="226" y="198">6</text>
+          <text x="278" y="198">8</text>
+          <text x="330" y="198">10</text>
+        </g>
+        <line x1="72" y1="184" x2="360" y2="184" stroke="#d8d5c8"/>
+        <g font-family="monospace" font-size="12">
+          <rect x="72" y="28" width="156" height="16" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="150" y="40" text-anchor="middle">a</text>
+          <rect x="98" y="48" width="78" height="16" fill="#1f3a5c" stroke="#1f3a5c"/>
+          <text x="137" y="60" text-anchor="middle" fill="#fffff8">b</text>
+          <rect x="150" y="68" width="52" height="16" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="176" y="80" text-anchor="middle">c</text>
+          <rect x="150" y="88" width="130" height="16" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="215" y="100" text-anchor="middle">d</text>
+          <rect x="176" y="108" width="78" height="16" fill="#1f3a5c" stroke="#1f3a5c"/>
+          <text x="215" y="120" text-anchor="middle" fill="#fffff8">e</text>
+          <rect x="202" y="128" width="104" height="16" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="254" y="140" text-anchor="middle">f</text>
+          <rect x="228" y="148" width="104" height="16" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="280" y="160" text-anchor="middle">g</text>
+          <rect x="280" y="168" width="78" height="16" fill="#1f3a5c" stroke="#1f3a5c"/>
+          <text x="319" y="180" text-anchor="middle" fill="#fffff8">h</text>
+        </g>
+      </svg>
+      <figcaption>
+        Jobs <code>b</code> [1, 4], <code>e</code> [4, 7], and <code>h</code> [8, 11] touch
+        or sit apart. Earliest finish time selects exactly this triple.
+      </figcaption>
+    </figure>
+
+    <h2>2. Three Orders That Look Reasonable</h2>
+    <p>
+      The greedy template on the slides is: consider jobs in some order,
+      and take a job when it is compatible with the jobs already
+      taken.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+      Four orders suggest themselves. Three of them fail.
+    </p>
+    <ul>
+      <li>
+        <strong>Earliest start time.</strong> One long job can start first and
+        cover four later jobs. Greedy takes the long job and stops. The
+        optimum has size 4.
+      </li>
+      <li>
+        <strong>Shortest interval.</strong> A short job can sit across the
+        meeting point of two longer jobs. Taking the short job blocks both.
+        The two long jobs are compatible with each other.
+      </li>
+      <li>
+        <strong>Fewest conflicts.</strong> Count, for each job, how many other
+        jobs it overlaps. The slide figure has a middle job with only two
+        conflicts. Taking it first leaves a schedule of size 3. The four
+        jobs on the top row are mutually compatible.
+      </li>
+    </ul>
+    <p>
+      Mission success includes these counterexamples: a plausible greedy
+      rule is not a proof. Draw the instance, run the rule, and exhibit a
+      larger compatible set.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 640 168" width="100%" role="img" aria-label="Three counterexamples: earliest start, shortest interval, fewest conflicts">
+        <text x="16" y="18" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">EARLIEST START</text>
+        <rect x="16" y="28" width="40" height="12" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="64" y="28" width="40" height="12" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="112" y="28" width="40" height="12" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="160" y="28" width="40" height="12" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="16" y="46" width="184" height="12" fill="#7a1f1f"/>
+        <text x="16" y="78" font-family="sans-serif" font-size="11" fill="#55534b">long job starts first</text>
+
+        <text x="230" y="18" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">SHORTEST INTERVAL</text>
+        <rect x="230" y="28" width="70" height="12" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="312" y="28" width="70" height="12" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="286" y="46" width="40" height="12" fill="#7a1f1f"/>
+        <text x="230" y="78" font-family="sans-serif" font-size="11" fill="#55534b">short job blocks both</text>
+
+        <text x="430" y="18" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">FEWEST CONFLICTS</text>
+        <rect x="430" y="28" width="36" height="10" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="472" y="28" width="36" height="10" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="514" y="28" width="36" height="10" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="556" y="28" width="36" height="10" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="448" y="42" width="36" height="10" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="490" y="42" width="36" height="10" fill="#7a1f1f"/>
+        <rect x="532" y="42" width="36" height="10" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="448" y="56" width="36" height="8" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="448" y="66" width="36" height="8" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="448" y="76" width="36" height="8" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="532" y="56" width="36" height="8" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="532" y="66" width="36" height="8" fill="#f3f1e7" stroke="#55534b"/>
+        <rect x="532" y="76" width="36" height="8" fill="#f3f1e7" stroke="#55534b"/>
+        <text x="430" y="104" font-family="sans-serif" font-size="11" fill="#55534b">dark job has two conflicts</text>
+      </svg>
+      <figcaption>
+        The three failing orders from the course slides. Earliest finish time
+        survives all three instances.
+      </figcaption>
+    </figure>
+
+    <h2>3. Earliest Finish Time First</h2>
+    <p>
+      Sort jobs so that <code>f<sub>1</sub> ≤ f<sub>2</sub> ≤ … ≤ f<sub>n</sub></code>. Scan
+      left to right and take a job when it is compatible with the set
+      already chosen. Keep the last accepted job <code>j*</code>. The next job
+      is compatible exactly when it starts at or after
+      <code>f<sub>j*</sub></code>. Sorting costs <code>O(n log n)</code>; the scan is
+      linear.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+    </p>
+    <p>
+      This is the same sort-and-scan structure as cashier’s algorithm.
+      Interval partitioning will keep the sort and add a priority queue.
+      The lab contract is on the
+      <a href="../reference/interval-scheduling.html">reference sheet</a>:
+      return the selected jobs in the order taken, break remaining ties by
+      start time and then by name, and leave the caller’s sequence unchanged.
+    </p>
+    <p>
+      Erickson’s class-scheduling story is the same algorithm: scan classes
+      in finish-time order and take a class when it starts after the last
+      class you kept.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">[2]</a>
+      The unweighted problem is the one this lesson solves. Positive weights
+      change the objective; that version is dynamic programming, and it is
+      out of scope for this unit.
+    </p>
+
+    <div class="sidenote">
+      <strong>Stay ahead, don’t match names.</strong> Several maximum
+      schedules can exist. The slides ask only for
+      <code>|A| = |OPT|</code>. The proof never needs the two schedules to
+      contain the same jobs.
+    </div>
+
+    <h2>4. Greedy Stays Ahead</h2>
+    <p>
+      Let <code>A = i<sub>1</sub>, …, i<sub>k</sub></code> be the greedy schedule and
+      <code>OPT = j<sub>1</sub>, …, j<sub>m</sub></code> some optimal schedule, both
+      written in finish-time order. The local slides prove a
+      <a href="../reference/glossary.html#stays-ahead">stays-ahead</a>
+      lemma: for every <code>r ≤ k</code>,
+      <code>f(i<sub>r</sub>) ≤ f(j<sub>r</sub>)</code>.
+    </p>
+    <p>
+      The base case <code>r = 1</code> is the greedy choice: <code>i<sub>1</sub></code>
+      is a job with earliest finish time. For the inductive step, assume
+      <code>f(i<sub>r−1</sub>) ≤ f(j<sub>r−1</sub>)</code>. OPT is compatible, so
+      <code>f(j<sub>r−1</sub>) ≤ s(j<sub>r</sub>)</code>. Therefore
+      <code>j<sub>r</sub></code> starts at or after greedy’s previous finish, so
+      <code>j<sub>r</sub></code> was still available when greedy chose
+      <code>i<sub>r</sub></code>. Greedy always takes an available job with
+      earliest finish time, hence
+      <code>f(i<sub>r</sub>) ≤ f(j<sub>r</sub>)</code>.
+    </p>
+    <p>
+      Suppose greedy were not optimal, so <code>m &gt; k</code>. After
+      <code>k</code> jobs the lemma gives
+      <code>f(i<sub>k</sub>) ≤ f(j<sub>k</sub>) ≤ s(j<sub>k+1</sub>)</code>. Then
+      <code>j<sub>k+1</sub></code> was available after greedy’s last choice, and
+      the scan would have taken another job. That contradiction shows
+      <code>k = m</code>.
+    </p>
+    <p>
+      Erickson reaches the same theorem by an exchange: the class that
+      finishes first belongs to some maximum schedule, and the remaining
+      classes are a smaller instance of the same
+      problem.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">[2]</a>
+      Either write-up is acceptable. The slides for this lesson use stays
+      ahead.
+    </p>
+
+    <h2>5. Quick Retrieval Check</h2>
+    <p>Answer from memory before looking back at the reference sheet.</p>
+
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "Interval scheduling asks you to return which of these?",
+          "options": [
+            "A smallest set of overlapping jobs",
+            "A largest set of compatible jobs",
+            "A coloring that separates every job",
+            "A classroom count for all jobs"
+          ],
+          "answer": 1,
+          "explanation": "The goal is a maximum subset of mutually compatible jobs. Classroom count is interval partitioning, the next lesson."
+        },
+        {
+          "prompt": "Two jobs on these slides are compatible exactly when they",
+          "options": [
+            "may share only an endpoint time",
+            "must share a common interior time",
+            "must have identical start time values",
+            "must have identical finish time values"
+          ],
+          "answer": 0,
+          "explanation": "Compatible means they do not overlap. Touching at an endpoint is allowed: sj ≥ fj* is the scan test."
+        },
+        {
+          "prompt": "Which order is optimal for unweighted interval scheduling?",
+          "options": [
+            "Jobs ordered by earliest start time",
+            "Jobs ordered by earliest finish time",
+            "Jobs ordered by shortest interval length",
+            "Jobs ordered by fewest conflict counts"
+          ],
+          "answer": 1,
+          "explanation": "Earliest finish time is optimal. The other three orders each have a slide counterexample."
+        },
+        {
+          "prompt": "After the finish-time sort, the next job is taken when",
+          "options": [
+            "its start is at least the last finish",
+            "its start is at most the last finish",
+            "its length is below every already chosen length",
+            "its conflict count among remaining jobs is zero"
+          ],
+          "answer": 0,
+          "explanation": "Keep the last accepted job j*. The next job j is compatible with the whole chosen set exactly when sj ≥ fj*."
+        },
+        {
+          "prompt": "The stays-ahead lemma compares greedy and OPT how?",
+          "options": [
+            "Greedy job r finishes by OPT job r",
+            "Greedy job r starts by OPT job r",
+            "Greedy job r copies OPT job r names",
+            "Greedy job r blocks the OPT job r"
+          ],
+          "answer": 0,
+          "explanation": "For every r ≤ k, f(ir) ≤ f(jr). Greedy finishes each successive job at least as early as OPT does."
+        },
+        {
+          "prompt": "If greedy took k jobs and OPT took m &gt; k jobs, then",
+          "options": [
+            "the next OPT job then starts after greedy already stops",
+            "the next OPT job then starts before greedy even starts",
+            "the next OPT job then conflicts with prior OPT jobs",
+            "the next OPT job then finishes past every greedy job"
+          ],
+          "answer": 0,
+          "explanation": "Stays ahead gives f(ik) ≤ f(jk) ≤ s(jk+1), so jk+1 was still available. The scan would have taken another job."
+        }
+      ]'
+    ></div>
+
+    <h2>6. Hands-On Coding Lab (<code>src/greedy/</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Earliest Finish Time First</p>
+      <p>
+        Scaffolded in <code>src/greedy/intervals.py</code>. Tests are in
+        <code>tests/greedy/test_intervals.py</code>. The printable contract is
+        the
+        <a href="../reference/interval-scheduling.html">interval-scheduling reference</a>.
+      </p>
+      <ol>
+        <li>
+          Implement <code>earliest_finish_time_first(jobs) -&gt; list[Job]</code>.
+          Sort a copy by finish time, then start time, then name. Scan and
+          take a job when it starts at or after the last accepted finish.
+        </li>
+        <li>
+          Return the selected jobs in that scan order. The empty input
+          returns <code>[]</code>. Raise <code>ValueError</code> when a job has
+          <code>start ≥ finish</code> or when two jobs share a name. Do not
+          mutate the input.
+        </li>
+      </ol>
+      <p>
+        One test pins the slide instance to <code>b, e, h</code>. Three more
+        tests run earliest finish time on the counterexample instances for
+        the failing orders; those tests check that your scan still returns
+        a maximum schedule.
+      </p>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/greedy/test_intervals.py
+uv run ruff check src/greedy tests/greedy</code></pre>
+      <p style="margin-bottom:0;">
+        When the tests are green, say so here. I will review the
+        implementation and the stays-ahead write-up, then unlock Lesson 0003
+        (interval partitioning).
+      </p>
+    </div>
+
+    <h2>7. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read interval scheduling on the local course slides
+        (<code>notes/05-greedy/sources/05-greedy_algorithms.pdf</code>,
+        slides 13–23): the four orders, the three counterexample figures,
+        earliest-finish-time-first, and the stays-ahead lemma. Then read
+        the same section in
+        <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne’s Greedy Algorithms I slides</a>
+        and
+        <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">Erickson, Ch. 4, Scheduling Classes</a>.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        If the stays-ahead inequality or the fewest-conflicts figure is
+        fuzzy, ask in chat. You can write in Turkish; the lesson and the
+        code stay in English.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne / Kleinberg–Tardos, Greedy I</a> ·
+    [2] <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">Erickson, Ch. 4</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>
