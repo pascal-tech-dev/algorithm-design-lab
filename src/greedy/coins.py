@@ -38,4 +38,16 @@ def cashiers_algorithm(
         ValueError: If `amount` is negative, or if any denomination is
             not a positive integer.
     """
-    raise NotImplementedError
+    if amount < 0 or any(n <= 0 for n in denominations):
+        raise ValueError("amount or denominators cannot be negative")
+
+    result = []
+    remaining = amount
+    while remaining > 0:
+        target = max((n for n in denominations if n <= remaining), default=None)
+        if target is None:
+            return None
+        result.append(target)
+        remaining -= target
+
+    return result
