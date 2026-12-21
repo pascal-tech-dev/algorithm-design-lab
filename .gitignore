@@ -49,3 +49,6 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+
+# Copyrighted course slides (Pearson-Addison Wesley)
+notes/05-greedy/sources/*.pdf

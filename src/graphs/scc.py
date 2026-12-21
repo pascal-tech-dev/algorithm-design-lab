@@ -69,9 +69,6 @@ def condensation[V: Hashable](graph: Graph[V]) -> Graph[frozenset[V]]:
 
     The empty digraph returns an empty directed graph.
     """
-    if not graph.directed:
-        raise ValueError("graph must be directe")
-
     components = strongly_connected_components(graph)
 
     label: dict[V, frozenset[V]] = {}
@@ -79,7 +76,7 @@ def condensation[V: Hashable](graph: Graph[V]) -> Graph[frozenset[V]]:
         for v in component:
             label[v] = component
 
-    result = Graph[V](directed=True)
+    result = Graph[frozenset[V]](directed=True)
     for component in components:
         result.add_vertex(component)
 

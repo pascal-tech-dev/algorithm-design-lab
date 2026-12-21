@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference: Coin Changing</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Algorithm Cheat Sheet</p>
+    <h1>Cashier’s Algorithm &amp; Coin Changing</h1>
+    <p class="subtitle">Greedy rule, U.S. optimality table, counterexamples, and the Lesson 0001 contract. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0001-greedy-choice-and-coin-changing.html">Lesson 0001: Greedy Choice &amp; Coin Changing</a>
+      <a href="./glossary.html">Reference: Glossary</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Problem</h2>
+    <p>
+      Pay amount <code>x</code> using denominations <code>0 &lt; c<sub>1</sub> &lt; … &lt; c<sub>n</sub></code>,
+      minimizing the number of coins. Multiplicity is allowed.
+      Source: course slides, coin-changing section, following
+      <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne’s Greedy I deck</a>.
+    </p>
+
+    <h2>Slide Pseudocode</h2>
+    <pre><code>CASHIERS-ALGORITHM(x, c1, …, cn)
+  sort denominations so that c1 &lt; c2 &lt; … &lt; cn
+  S ← empty multiset
+  while x &gt; 0
+      k ← largest index with ck ≤ x
+      if no such k
+          return “no solution”
+      x ← x − ck
+      add ck to S
+  return S</code></pre>
+    <p>
+      The slides write <code>S</code> as a set. Coins repeat, so
+      <code>cashiers_algorithm</code> in <code>src/greedy/coins.py</code> returns a
+      <code>list[int]</code> of values in the order taken, or <code>None</code> for
+      “no solution.” Amount <code>0</code> returns <code>[]</code>.
+    </p>
+
+    <h2>Worked Amounts</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>System</th>
+          <th>Amount</th>
+          <th>Cashier’s output</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>U.S. <code>{1,5,10,25,100}</code></td>
+          <td>34</td>
+          <td><code>25, 5, 1, 1, 1, 1</code> (6 coins)</td>
+          <td>Optimal on this system</td>
+        </tr>
+        <tr>
+          <td>U.S.</td>
+          <td>289</td>
+          <td>two 100, three 25, one 10, four 1 (10 coins)</td>
+          <td>Matches the <code>$2.89</code> slide example</td>
+        </tr>
+        <tr>
+          <td>Postage <code>{1,10,21,34,70,…}</code></td>
+          <td>140</td>
+          <td><code>100, 34, 1×6</code> (8 coins)</td>
+          <td>Optimum is <code>70+70</code> (2 coins)</td>
+        </tr>
+        <tr>
+          <td><code>{7,8,9}</code></td>
+          <td>15</td>
+          <td>takes 9, remainder 6, then <code>None</code></td>
+          <td>Optimum is <code>7+8</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>U.S. Optimality Table</h2>
+    <p>
+      Any optimal U.S. solution obeys the replacement properties below. If an
+      optimal solution for <code>c<sub>k</sub> ≤ x &lt; c<sub>k+1</sub></code> skipped coin
+      <code>c<sub>k</sub></code>, the smaller coins could not add up to <code>x</code>.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th><code>k</code></th>
+          <th><code>c<sub>k</sub></code></th>
+          <th>Every optimum satisfies</th>
+          <th>Max value from <code>c<sub>1</sub>…c<sub>k−1</sub></code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>1</td>
+          <td>pennies ≤ 4</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>5</td>
+          <td>nickels ≤ 1</td>
+          <td>4</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>10</td>
+          <td>nickels + dimes ≤ 2</td>
+          <td>4+5 = 9</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>25</td>
+          <td>quarters ≤ 3</td>
+          <td>20+4 = 24</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>100</td>
+          <td>no extra limit</td>
+          <td>75+24 = 99</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Proof sketch: induct on <code>x</code>. Greedy takes the largest feasible
+      <code>c<sub>k</sub></code>. Every optimum must take that coin too, otherwise the
+      table’s maximum from smaller coins is still less than <code>c<sub>k</sub></code>
+      and cannot reach <code>x</code>. The remainder <code>x − c<sub>k</sub></code> is
+      optimal by induction. This is the
+      <a href="./glossary.html#stays-ahead">greedy-stays-ahead</a> argument for
+      coin changing: the greedy first coin is already part of some optimum.
+    </p>
+
+    <h2>Lab Contract</h2>
+    <ul>
+      <li><code>US_COINS = (1, 5, 10, 25, 100)</code></li>
+      <li><code>POSTAGE_COINS = (1, 10, 21, 34, 70, 100, 350, 1225, 1500)</code></li>
+      <li><code>cashiers_algorithm(amount, denominations) -&gt; list[int] | None</code></li>
+      <li>Negative <code>amount</code> or a non-positive denomination raises <code>ValueError</code>.</li>
+      <li>Denominations need not arrive sorted.</li>
+    </ul>
+
+    <h2>Common Traps</h2>
+    <ul>
+      <li>Treating the returned collection as a set and losing duplicate coins.</li>
+      <li>Assuming cashier’s algorithm is optimal whenever 1 is a denomination. Postage includes 1 and is still not canonical.</li>
+      <li>Assuming a <code>None</code> result means the amount is impossible. On <code>{7,8,9}</code> and 15, greedy fails and <code>7+8</code> succeeds.</li>
+      <li>Forgetting to sort when the caller passes denominations out of order.</li>
+    </ul>
+  </main>
+
+  <footer class="doc-footer">
+    Algorithm Design Lab · Reference sheet for
+    <a href="../lessons/0001-greedy-choice-and-coin-changing.html">Lesson 0001</a>.
+  </footer>
+</body>
+</html>

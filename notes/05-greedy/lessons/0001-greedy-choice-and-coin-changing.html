@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 0001: Greedy Choice &amp; Coin Changing</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Lesson 0001 · Greedy Unit</p>
+    <h1>Greedy Choice &amp; Coin Changing</h1>
+    <p class="subtitle">
+      A greedy algorithm takes the locally best step and never revises it.
+      Cashier’s algorithm is the first test: optimal on U.S. coins, wrong on the postage counterexample.
+    </p>
+    <nav class="doc-nav">
+      <a href="../reference/glossary.html">Reference: Glossary</a>
+      <a href="../reference/coin-changing.html">Reference: Coin Changing</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="callout">
+      <p class="callout-title">Lesson Win</p>
+      <p style="margin-bottom:0;">
+        Implement <a href="../reference/glossary.html#cashiers-algorithm">cashier’s algorithm</a>
+        in <code>src/greedy/coins.py</code>, say when it is optimal, and write the
+        U.S. stays-ahead argument from the replacement table. You will also keep
+        two counterexamples: postage 140, and denominations <code>{7, 8, 9}</code> for 15.
+      </p>
+    </div>
+
+    <h2>1. What Greedy Commits To</h2>
+    <p>
+      A <a href="../reference/glossary.html#greedy-algorithm">greedy algorithm</a>
+      solves a problem piece by piece. At each step it takes the choice that looks
+      best now, then reduces what remains to a smaller instance of the same
+      problem. It does not look ahead, and it does not undo a past
+      choice.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+    </p>
+    <p>
+      That commitment is cheap, and it is sometimes optimal. The design recipe on
+      the slides is: identify optimal substructure, show that the
+      <a href="../reference/glossary.html#greedy-choice">greedy-choice property</a>
+      leaves one subproblem, then write the iterative scan. The proof is a
+      separate job. The slides name three styles you will reuse all unit:
+      <a href="../reference/glossary.html#stays-ahead">greedy stays ahead</a>,
+      an <a href="../reference/glossary.html#exchange-argument">exchange argument</a>,
+      and a <a href="../reference/glossary.html#structural-bound">structural bound</a>.
+      Coin changing uses the first.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+    </p>
+    <p>
+      Graphs already gave you one greedy habit: BFS always expands the closest
+      unvisited vertex, and that is optimal when every edge has length 1. Dijkstra
+      later asks the same question with unequal lengths. This lesson stays with
+      coins, where the greedy rule is easy to state and easy to break.
+    </p>
+
+    <h2>2. Cashier’s Algorithm</h2>
+    <p>
+      <a href="../reference/glossary.html#coin-changing">Coin changing</a>:
+      given amount <code>x</code> and denominations
+      <code>c<sub>1</sub> &lt; … &lt; c<sub>n</sub></code>, pay <code>x</code> with as few coins as
+      possible. <a href="../reference/glossary.html#cashiers-algorithm">Cashier’s algorithm</a>
+      repeatedly takes one coin of the largest value that does not exceed the
+      remainder.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+    </p>
+    <p>
+      For U.S. coins <code>{1, 5, 10, 25, 100}</code>, 34 cents becomes
+      <code>25 + 5 + 1 + 1 + 1 + 1</code>. The same rule on <code>$2.89</code> is the
+      second slide example. After sorting, each step is a scan for the largest
+      feasible denomination. The printable template is on the
+      <a href="../reference/coin-changing.html">coin-changing reference</a>.
+    </p>
+    <p>
+      The slide writes the output as a set. Coins of one value can repeat, so the
+      lab returns a list of values in the order taken.
+    </p>
+
+    <div class="sidenote">
+      <strong>Sort, then scan.</strong> This is the first structure on the mission
+      list. Interval scheduling and earliest-deadline-first lateness will reuse
+      it. A priority queue, union-find, and a shortest-path tree come later.
+    </div>
+
+    <h2>3. Two Ways the Rule Fails</h2>
+    <p>
+      Cashier’s algorithm is not optimal for every denomination set. On the
+      postage system <code>{1, 10, 21, 34, 70, 100, 350, 1225, 1500}</code>, amount
+      140 is paid as <code>100 + 34 + 1+1+1+1+1+1</code> (eight coins). Two 70-cent
+      stamps pay the same amount with two
+      coins.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+      The presence of a 1-cent coin does not save the rule.
+    </p>
+    <p>
+      If 1 is missing, the rule can miss a feasible solution entirely. With
+      <code>{7, 8, 9}</code> and amount 15, greedy takes 9 and then cannot pay the
+      remaining 6. The pair <code>7 + 8</code> works. A <code>None</code> return from
+      your function means “this rule found nothing,” not “no combination exists.”
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 640 168" width="100%" role="img" aria-label="Postage counterexample: greedy uses eight coins, two seventies use two">
+        <text x="16" y="22" font-family="sans-serif" font-size="11" font-weight="600" fill="#55534b">POSTAGE, AMOUNT 140</text>
+        <text x="16" y="52" font-family="sans-serif" font-size="12" fill="#111">Cashier</text>
+        <g font-family="monospace" font-size="12">
+          <rect x="90" y="36" width="52" height="24" fill="#f5e9e7" stroke="#7a1f1f"/>
+          <text x="116" y="53" text-anchor="middle">100</text>
+          <rect x="148" y="36" width="44" height="24" fill="#f5e9e7" stroke="#7a1f1f"/>
+          <text x="170" y="53" text-anchor="middle">34</text>
+          <rect x="198" y="36" width="28" height="24" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="212" y="53" text-anchor="middle">1</text>
+          <rect x="230" y="36" width="28" height="24" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="244" y="53" text-anchor="middle">1</text>
+          <rect x="262" y="36" width="28" height="24" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="276" y="53" text-anchor="middle">1</text>
+          <rect x="294" y="36" width="28" height="24" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="308" y="53" text-anchor="middle">1</text>
+          <rect x="326" y="36" width="28" height="24" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="340" y="53" text-anchor="middle">1</text>
+          <rect x="358" y="36" width="28" height="24" fill="#f3f1e7" stroke="#55534b"/>
+          <text x="372" y="53" text-anchor="middle">1</text>
+        </g>
+        <text x="400" y="53" font-family="sans-serif" font-size="12" fill="#55534b">8 coins</text>
+
+        <text x="16" y="100" font-family="sans-serif" font-size="12" fill="#111">Optimum</text>
+        <g font-family="monospace" font-size="12">
+          <rect x="90" y="84" width="44" height="24" fill="#ebf6ef" stroke="#1f5c3a"/>
+          <text x="112" y="101" text-anchor="middle">70</text>
+          <rect x="140" y="84" width="44" height="24" fill="#ebf6ef" stroke="#1f5c3a"/>
+          <text x="162" y="101" text-anchor="middle">70</text>
+        </g>
+        <text x="198" y="101" font-family="sans-serif" font-size="12" fill="#55534b">2 coins</text>
+        <text x="16" y="148" font-family="sans-serif" font-size="12" fill="#55534b">Same amount, same denominations. The first coin already walks away from the optimum.</text>
+      </svg>
+      <figcaption>
+        Postage 140: the locally largest stamp is 100, and that choice is already
+        more coins than <code>70 + 70</code>.
+      </figcaption>
+    </figure>
+
+    <h2>4. Why U.S. Coins Are Different</h2>
+    <p>
+      Optimality on <a href="../reference/glossary.html#us-coins">U.S. denominations</a>
+      is a theorem about those five values. Any optimal solution uses at most four
+      pennies, at most one nickel, at most three quarters, and at most two coins
+      among nickels and dimes. Each bound is a replacement: five pennies become
+      one nickel; three dimes become a quarter and a nickel; two dimes and a
+      nickel become a quarter.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+    </p>
+    <p>
+      Those bounds feed an induction on the amount <code>x</code>. Suppose
+      <code>c<sub>k</sub> ≤ x &lt; c<sub>k+1</sub></code>, so greedy’s first coin is
+      <code>c<sub>k</sub></code>. If some optimum skipped <code>c<sub>k</sub></code>, it would
+      have to build <code>x</code> from smaller coins only. The table on the
+      <a href="../reference/coin-changing.html">reference sheet</a> says those
+      smaller coins max out below <code>c<sub>k</sub></code>, hence below
+      <code>x</code>. So every optimum also takes <code>c<sub>k</sub></code>. The remainder
+      <code>x − c<sub>k</sub></code> is optimal by induction. After the first step,
+      greedy is still tied with an optimal solution: that is
+      <a href="../reference/glossary.html#stays-ahead">greedy stays ahead</a>.
+    </p>
+    <p>
+      Erickson’s Ch. 4 drill is the same instinct in a different costume: if a
+      candidate solution is not in greedy order, a local swap improves
+      it.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">[2]</a>
+      Interval scheduling will make the stays-ahead comparison step by step.
+      Lateness will switch to an exchange.
+    </p>
+
+    <h2>5. Quick Retrieval Check</h2>
+    <p>Answer from memory before looking back at the reference sheet.</p>
+
+    <div
+      class="quiz-container"
+      data-questions='[
+        {
+          "prompt": "A greedy algorithm, as these slides define it, does which of the following?",
+          "options": [
+            "Revises earlier choices after looking ahead",
+            "Takes the locally best current choice",
+            "Enumerates every feasible solution at first",
+            "Returns a random feasible solution first"
+          ],
+          "answer": 1,
+          "explanation": "Greedy commits to the locally best choice, then solves the remaining subproblem. It does not look ahead or undo a past decision."
+        },
+        {
+          "prompt": "Cashier&rsquo;s algorithm is guaranteed optimal for which denomination set on the slides?",
+          "options": [
+            "Every set whose smallest coin is one",
+            "Every set of strictly increasing coin values",
+            "Only the listed United States coin values",
+            "No set, since greedy always fails here"
+          ],
+          "answer": 2,
+          "explanation": "The theorem is for {1, 5, 10, 25, 100}. Postage includes 1 and is still not canonical. Arbitrary increasing values can fail even with a unit coin."
+        },
+        {
+          "prompt": "On postage denominations, cashier&rsquo;s change for 140 cents shows what?",
+          "options": [
+            "Greedy may use more coins than optimum",
+            "Greedy always matches the two stamp optimum",
+            "Greedy fails because unit coin is absent",
+            "Greedy needs a search over all combinations"
+          ],
+          "answer": 0,
+          "explanation": "Greedy pays 100+34+1&times;6 (eight coins). The optimum is 70+70 (two coins). A unit coin is present, and the issue is optimality, not feasibility."
+        },
+        {
+          "prompt": "With denominations {7, 8, 9} and amount 15, cashier&rsquo;s algorithm does what?",
+          "options": [
+            "Returns three coins that sum to fifteen",
+            "Returns seven plus eight as the answer",
+            "Raises because the unit coin is missing",
+            "Takes nine, then reports that nothing fits"
+          ],
+          "answer": 3,
+          "explanation": "Greedy takes 9 and leaves 6, which no denomination can pay. The combination 7+8 is feasible, so None is a failure of the rule, not a proof of impossibility."
+        },
+        {
+          "prompt": "The U.S. optimality proof uses which greedy analysis style?",
+          "options": [
+            "Exchange inverted jobs until the lateness drops",
+            "Apply the cut property on crossing edges",
+            "Show that every optimum takes greedy&rsquo;s coin",
+            "Use interval depth as a lecture bound"
+          ],
+          "answer": 2,
+          "explanation": "Induction shows that when greedy takes ck, every optimum must take ck too, otherwise smaller coins cannot reach x. Exchange is for lateness; depth is for partitioning; the cut property is for MSTs."
+        }
+      ]'
+    ></div>
+
+    <h2>6. Hands-On Coding Lab (<code>src/greedy/</code>)</h2>
+    <div class="lab-box">
+      <p class="callout-title">Your Exercise · Cashier’s Algorithm</p>
+      <p>
+        Scaffolded in <code>src/greedy/coins.py</code>. Tests are in
+        <code>tests/greedy/test_coins.py</code>. The printable contract is the
+        <a href="../reference/coin-changing.html">coin-changing reference</a>.
+      </p>
+      <ol>
+        <li>
+          Implement <code>cashiers_algorithm(amount, denominations) -&gt; list[int] | None</code>.
+          Sort a copy of the denominations. While the remainder is positive, take
+          the largest coin that fits. Return the list of values in that order.
+        </li>
+        <li>
+          Return <code>[]</code> for amount 0, and <code>None</code> when no remaining
+          coin fits. Raise <code>ValueError</code> on a negative amount or a
+          non-positive denomination.
+        </li>
+      </ol>
+      <p>
+        One test pins the postage 140 output to the eight-coin greedy list.
+        Another expects <code>None</code> on <code>{7, 8, 9}</code> and 15.
+      </p>
+      <p><strong>Tight feedback loop:</strong></p>
+      <pre><code>uv run pytest tests/greedy/test_coins.py
+uv run ruff check src/greedy tests/greedy</code></pre>
+      <p style="margin-bottom:0;">
+        When the tests are green, say so here. I will review the implementation
+        and the U.S. proof, then unlock Lesson 0002 (interval scheduling).
+      </p>
+    </div>
+
+    <h2>7. Primary Source to Read</h2>
+    <div class="source-box">
+      <p class="callout-title">Recommended Reading</p>
+      <p style="margin-bottom:0;">
+        Read the coin-changing section of the local course slides
+        (<code>notes/05-greedy/sources/05-greedy_algorithms.pdf</code>, the
+        introduction and cashier’s algorithm). Then read the same section in
+        <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne’s Greedy Algorithms I slides</a>:
+        the cashier’s pseudocode, the postage and <code>{7, 8, 9}</code>
+        counterexamples, and the U.S. optimality table.
+      </p>
+    </div>
+
+    <div class="teacher-note">
+      <p class="callout-title">Ask Your Teacher</p>
+      <p style="margin-bottom:0;">
+        If the replacement table or the difference between “no solution from this
+        rule” and “no solution at all” is fuzzy, ask in chat. You can write in
+        Turkish; the lesson and the code stay in English.
+      </p>
+    </div>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne / Kleinberg–Tardos, Greedy I</a> ·
+    [2] <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">Erickson, Ch. 4</a>
+  </footer>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -16,7 +16,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/graphs", "src/stable_matching"]
+packages = ["src/graphs", "src/stable_matching", "src/greedy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

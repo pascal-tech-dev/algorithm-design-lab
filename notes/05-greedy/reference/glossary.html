@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary — Greedy Algorithms</title>
+  <link rel="stylesheet" href="../assets/tufte.css">
+</head>
+<body>
+  <header class="doc-header">
+    <p class="eyebrow">Reference · Living Glossary</p>
+    <h1>Greedy Algorithms Glossary</h1>
+    <p class="subtitle">Canonical terms used across every lesson in this workspace. Print-ready.</p>
+    <nav class="doc-nav">
+      <a href="../lessons/0001-greedy-choice-and-coin-changing.html">Lesson 0001: Greedy Choice &amp; Coin Changing</a>
+      <a href="./coin-changing.html">Reference: Coin Changing</a>
+    </nav>
+  </header>
+
+  <main>
+    <p>
+      Definitions follow the course slides adapted from
+      <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Kleinberg &amp; Tardos / Wayne, Greedy Algorithms I</a>
+      and
+      <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">Erickson, Ch. 4</a>.
+      Every lesson in this unit adheres to the distinctions below.
+      Graph terms from the previous unit keep the meanings in
+      <a href="../../04-graphs/reference/glossary.html">the graphs glossary</a>.
+    </p>
+
+    <h2>Greedy Method</h2>
+    <dl class="glossary">
+      <dt id="greedy-algorithm">Greedy algorithm</dt>
+      <dd>
+        An algorithm that builds a solution piece by piece, always taking the choice
+        that looks best at the moment, without looking ahead and without revising
+        an earlier choice.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+        A locally optimal choice is a candidate for a globally optimal solution.
+        Some problems admit such a rule. Others do not.
+      </dd>
+
+      <dt id="greedy-choice">Greedy-choice property</dt>
+      <dd>
+        The claim that some optimal solution begins with the greedy choice, so
+        after that choice only one subproblem remains. Optimal substructure says
+        an optimal solution contains optimal solutions to subproblems. The
+        greedy-choice property is the extra ingredient that lets a single local
+        decision replace a search over alternatives.
+      </dd>
+
+      <dt id="stays-ahead">Greedy stays ahead</dt>
+      <dd>
+        A proof style: after each step, the greedy solution is at least as good as
+        any other algorithm’s solution on the same prefix of decisions. Coin
+        changing on U.S. denominations and interval scheduling both use this
+        style.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+      </dd>
+
+      <dt id="exchange-argument">Exchange argument</dt>
+      <dd>
+        A proof style: start from an arbitrary optimal solution and gradually
+        transform it into the greedy solution without hurting quality. Scheduling
+        to minimize lateness uses this style.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+        Erickson’s tape-storage proofs are the same habit: if two adjacent items
+        are out of greedy order, swapping them does not increase cost.<a class="cite" href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">[2]</a>
+      </dd>
+
+      <dt id="structural-bound">Structural bound</dt>
+      <dd>
+        A proof style: exhibit a quantity that every feasible solution must
+        respect, then show that the greedy algorithm achieves that bound.
+        Interval partitioning uses depth as the bound.
+      </dd>
+
+      <dt id="cut-property">Cut property</dt>
+      <dd>
+        For minimum spanning trees: if all edge costs are distinct, the cheapest
+        edge across any cut belongs to the MST. Prim and Kruskal are safe because
+        each added edge is justified by some cut. Taught with MSTs, not in
+        Lesson 0001.
+      </dd>
+    </dl>
+
+    <h2>Coin Changing</h2>
+    <dl class="glossary">
+      <dt id="coin-changing">Coin changing</dt>
+      <dd>
+        Given an amount <code>x</code> and denominations <code>c<sub>1</sub> &lt; … &lt; c<sub>n</sub></code>,
+        pay <code>x</code> using as few coins as possible. Coins of the same value may
+        be used more than once.
+      </dd>
+
+      <dt id="cashiers-algorithm">Cashier’s algorithm</dt>
+      <dd>
+        The greedy rule: at each step, take one coin of the largest denomination
+        that does not exceed the remaining amount. If no such coin exists, report
+        that this rule found no solution.<a class="cite" href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">[1]</a>
+      </dd>
+
+      <dt id="us-coins">U.S. denominations</dt>
+      <dd>
+        The system <code>{1, 5, 10, 25, 100}</code>. Cashier’s algorithm is optimal
+        on this system. Optimality is a property of these values, not of greedy
+        algorithms in general.
+      </dd>
+
+      <dt id="canonical-system">Canonical coin system</dt>
+      <dd>
+        A denomination set on which cashier’s algorithm always returns a
+        minimum-coin solution, whenever a solution exists. U.S. coins are
+        canonical. The postage set on the slides is not.
+      </dd>
+    </dl>
+  </main>
+
+  <footer class="doc-footer">
+    Sources:
+    [1] <a href="https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/04GreedyAlgorithmsI.pdf">Wayne / Kleinberg–Tardos, Greedy I</a> ·
+    [2] <a href="http://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf">Erickson, Ch. 4</a>
+  </footer>
+</body>
+</html>
